@@ -2,6 +2,8 @@
 
 一款竖屏 3 车道「擦边躲避」超休闲游戏，目标平台 TapTap 国际版（Android），靠激励视频广告变现。
 
+**当前暂停（2026-12-11，用户要求）：**发布代码加固已有本地草稿，尚未编译／验收，未直接合入main源码。恢复先读[暂停断点及可迁移WIP补丁](docs/verification-release/2026-12-11-pause-checkpoint.md)，不要把草稿当作已完成。
+
 **新电脑／新 agent 先读：[项目现状与跨电脑交接](docs/11-项目现状与跨电脑交接.md)。** 2026-11-22 用户确认密钥已独立备份，原文件密码／证书核验和Unity签名配置已完成，外部副本恢复与正式APK仍待。[签名核验记录](docs/verification-release/2026-11-22-signing-setup.md)保存公开证据。签名文件和含密码私密副本不会随 GitHub clone 迁移。
 
 当前按 [上线与盈利执行清单](docs/07-TapTap国际版上线与广告盈利执行清单.md) 推进。用户仍选择先只发TapTap；[Unity工单00945668](docs/10-Unity广告接入支持询问.md)明确该分发方式不支持Unity Ads／LevelPlay正式广告收入，旧直连候选已失效。[Mintegral原询问](docs/12-Mintegral资格核实与询问草稿.md)已于11月22日发送；12月11日核查原会话未见回复后，按用户新授权在同一会话发送一次[跟进邮件](docs/verification-release/2026-12-11-mintegral-follow-up.md)，已回读确认SENT。仍待适用答复，尚未取得替代资格、接入真实广告或发布，不自动连续催发。开发者Thingamajig，厂商Gizmobyte；拟定包名`com.gizmobyte.edgerush`首次上传前仍待核对。

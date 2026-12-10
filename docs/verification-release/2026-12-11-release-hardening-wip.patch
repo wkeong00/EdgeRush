@@ -1,0 +1,597 @@
+diff --git a/Assets/Editor/AdBuildValidation.cs b/Assets/Editor/AdBuildValidation.cs
+index d6ec540..fef0231 100644
+--- a/Assets/Editor/AdBuildValidation.cs
++++ b/Assets/Editor/AdBuildValidation.cs
+@@ -43,9 +43,12 @@ namespace EdgeRush.EditorTools
+             Require(completed.TryReward() && !completed.TryReward(), "Duplicate reward rejected");
+             Require(completed.TryClose() && !completed.TryClose(), "Duplicate close/failure rejected");
+             Require(completed.Rewarded, "Close/failure preserves earned eligibility");
+-            var skipped = new AdCompletionGuard();
+-            Require(skipped.TryClose() && !skipped.Rewarded && !skipped.TryReward(), "Skip closes without reward; stale reward rejected");
+-            Debug.Log("[Checks] Ad configuration and callback guards passed (9 assertions). Live Mock completion/skip/close/failure and SDK flows require Play Mode/device QA.");
++            var delayed = new AdCompletionGuard();
++            Require(delayed.TryClose() && !delayed.Rewarded && delayed.TryReward() && !delayed.TryReward(), "Native close permits exactly one delayed reward");
++            var failed = new AdCompletionGuard();
++            Require(failed.TryCancel() && !failed.TryCancel() && !failed.TryReward(), "Failure/cancellation seals an unearned reward");
++            Require(completed.TryCancel() && completed.Rewarded, "Cancellation preserves an earned reward");
++            Debug.Log("[Checks] Ad configuration and callback guards passed (11 assertions). AdCallbackChecks.Run() exercises the real manager and game consumers in isolated Play Mode; SDK flows require device QA.");
+         }
+ 
+         static void Require(bool condition, string message)
+diff --git a/Assets/Scripts/Core/GameApp.cs b/Assets/Scripts/Core/GameApp.cs
+index 6ee7cbd..013a12f 100644
+--- a/Assets/Scripts/Core/GameApp.cs
++++ b/Assets/Scripts/Core/GameApp.cs
+@@ -49,6 +49,8 @@ namespace EdgeRush
+         bool _tutorialReplay, _pausedFromTutorial;
+         bool _applicationPaused, _applicationUnfocused;
+         bool _reviveRewarded;
++        bool _reviveAdPending;
++        AdCompletionGuard _reviveAd;
+         float _runStartedAt;
+ 
+         float _countdownElapsed;
+@@ -270,6 +272,7 @@ namespace EdgeRush
+ 
+         public void EnterMenu()
+         {
++            CancelPendingRevive();
+             StopTutorial();
+             ResetGameplayInput();
+             State = GameState.Menu;
+@@ -300,6 +303,7 @@ namespace EdgeRush
+             }
+             if (State == GameState.Countdown || State == GameState.Playing || State == GameState.Paused) return;
+ 
++            CancelPendingRevive();
+             StopTutorial();
+             ResetGameplayInput();
+ 
+@@ -493,44 +497,66 @@ namespace EdgeRush
+         // ------------------------------------------------------------- ad flows
+         public void WatchReviveAd()
+         {
+-            if (State != GameState.ReviveOffer || Ads.IsShowing) return;
++            if (State != GameState.ReviveOffer || Ads.IsShowing || _reviveAdPending) return;
+             var run = Run;
+             string runId = RunId;
++            bool closed = false, cancelled = false;
++            _reviveAdPending = true;
++            System.Func<bool> sameOffer = () => _reviveAdPending && Run == run && RunId == runId && State == GameState.ReviveOffer;
++            System.Action resume = () =>
++            {
++                if (!sameOffer() || !_reviveRewarded || Run == null) return;
++                _reviveAdPending = false;
++                _reviveAd = null;
++                UI.Revive.Close();
++                Run.ApplyRevive();
++                UI.Hud.ShowRunUi(true);
++                UI.Hud.SetCombo(Run.ComboLevel, 0f);
++                Audio.Play(Sfx.Revive, 0.9f);
++                Fx.Burst(Player.transform.position, Palette.Cyan, 22, 3f, 11f, 0.6f, 0.7f, true);
++                BeginCountdown(1.0f, () =>
++                {
++                    State = GameState.Playing;
++                    _inputEnabled = true;
++                    UI.Countdown.Hide();
++                });
++            };
+             UI.Revive.Close();
+-            Ads.Show(AdPlacement.Revive, earned =>
++            var request = Ads.Show(AdPlacement.Revive, earned =>
+             {
+-                if (Run != run || RunId != runId || State != GameState.ReviveOffer) return;
+-                if (_reviveRewarded && Run != null)
+-                {
+-                    Run.ApplyRevive();
+-                    UI.Hud.ShowRunUi(true);
+-                    UI.Hud.SetCombo(Run.ComboLevel, 0f);
+-                    Audio.Play(Sfx.Revive, 0.9f);
+-                    Fx.Burst(Player.transform.position, Palette.Cyan, 22, 3f, 11f, 0.6f, 0.7f, true);
+-                    BeginCountdown(1.0f, () =>
+-                    {
+-                        State = GameState.Playing;
+-                        _inputEnabled = true;
+-                        UI.Countdown.Hide();
+-                    });
+-                }
+-                else
+-                {
+-                    FinishRun();
+-                }
++                closed = true;
++                if (!sameOffer()) return;
++                if (_reviveRewarded) resume();
++                else if (cancelled) FinishRun();
++                else UI.Revive.PresentPendingReward();
+             }, showId =>
+             {
+-                if (Run != run || RunId != runId || _reviveRewarded) return;
++                if (!sameOffer() || _reviveRewarded) return;
+                 if (!Progression.TryRecordReward(Save, "run:" + runId + ":revive", "ad_revive")) return;
+                 _reviveRewarded = true;
+                 SaveNow();
++                if (closed) resume();
++            }, () =>
++            {
++                cancelled = true;
++                if (closed && sameOffer()) FinishRun();
+             });
++            // Providers may complete synchronously inside Show.
++            _reviveAd = _reviveAdPending ? request : null;
++        }
++
++        void CancelPendingRevive()
++        {
++            _reviveAdPending = false;
++            _reviveAd?.TryCancel();
++            _reviveAd = null;
+         }
+ 
+         public void DeclineRevive()
+         {
+             if (Ads != null && Ads.IsShowing) return;
+             if (State != GameState.ReviveOffer) return;
++            CancelPendingRevive();
+             UI.Revive.Close();
+             FinishRun();
+         }
+@@ -545,20 +571,27 @@ namespace EdgeRush
+             }
+             string runId = RunId;
+             int baseSettlement = _coinsEarnedThisRun;
+-            bool granted = false;
+-            Ads.Show(AdPlacement.DoubleCoins, earned =>
++            bool granted = false, closed = false, presented = false;
++            System.Action present = () =>
+             {
+-                if (!granted || State != GameState.Results || RunId != runId) return;
++                if (!closed || !granted || presented || State != GameState.Results || RunId != runId) return;
++                presented = true;
+                 UI.Results.MarkDoubled(baseSettlement * 2);
+                 Audio.Play(Sfx.Buy, 0.9f);
+                 Haptics.Medium();
+                 UI.Toast.Show("+" + baseSettlement + " BONUS COINS", Palette.Gold);
++            };
++            Ads.Show(AdPlacement.DoubleCoins, earned =>
++            {
++                closed = true;
++                present();
+             }, showId =>
+             {
+                 granted = Progression.GrantCoins(Save, baseSettlement, "ad_double", "run:" + runId + ":double");
+                 if (!granted) return;
+                 if (RunId == runId) DoubleCoinsUsed = true;
+                 SaveNow();
++                present();
+             });
+         }
+ 
+@@ -566,6 +599,8 @@ namespace EdgeRush
+         void FinishRun()
+         {
+             if (State == GameState.Results) return;
++            CancelPendingRevive();
++            UI.Revive.Close();
+             State = GameState.Results;
+             _inputEnabled = false;
+             ResetGameplayInput();
+@@ -684,6 +719,7 @@ namespace EdgeRush
+             }, showId =>
+             {
+                 int coins = Progression.ClaimDailyAd(Save, "ad:" + showId + ":daily");
++                UI.Daily.Refresh();
+                 if (coins > 0)
+                 {
+                     SaveNow();
+diff --git a/Assets/Scripts/Systems/Ads.cs b/Assets/Scripts/Systems/Ads.cs
+index 778e295..bfa13ad 100644
+--- a/Assets/Scripts/Systems/Ads.cs
++++ b/Assets/Scripts/Systems/Ads.cs
+@@ -66,13 +66,15 @@ namespace EdgeRush
+         void Clear(AdPlacement placement);
+         void Show(AdPlacement placement, AdCallbacks callbacks);
+     }
+-    /// <summary>Reward and terminal callbacks are independently idempotent. Failure cannot revoke a reward.</summary>
++    /// <summary>Native close does not settle asynchronous reward eligibility. Cancellation cannot revoke an earned reward.</summary>
+     public sealed class AdCompletionGuard
+     {
+         public bool Rewarded { get; private set; }
+         public bool Closed { get; private set; }
+-        public bool TryReward() { if (Rewarded || Closed) return false; Rewarded = true; return true; }
++        public bool Cancelled { get; private set; }
++        public bool TryReward() { if (Rewarded || Cancelled) return false; Rewarded = true; return true; }
+         public bool TryClose() { if (Closed) return false; Closed = true; return true; }
++        public bool TryCancel() { if (Cancelled) return false; Cancelled = true; return true; }
+     }
+ 
+     public class AdManager : MonoBehaviour
+@@ -92,11 +94,13 @@ namespace EdgeRush
+             public readonly AdCompletionGuard guard = new AdCompletionGuard();
+             public Action<bool> closed;
+             public Action<string> reward;
++            public Action cancelled;
+         }
+         const int MaxAttempts = 4;
+         const float RequestTimeoutSeconds = 20f;
+         readonly Dictionary<AdPlacement, LoadState> _loads = new Dictionary<AdPlacement, LoadState>();
+         readonly ConcurrentQueue<Action> _mainThread = new ConcurrentQueue<Action>();
++        readonly HashSet<ShowState> _pendingRewards = new HashSet<ShowState>();
+         IAdProvider _provider;
+         ShowState _show;
+         int _threadId, _initGeneration, _initAttempts;
+@@ -229,20 +233,26 @@ namespace EdgeRush
+         }
+         public bool AnyReady { get { foreach (var p in AllPlacements) if (Available(p)) return true; return false; } }
+ 
+-        /// <summary>onReward persists eligibility immediately; onClosed restores UI/gameplay exactly once.</summary>
+-        public void Show(AdPlacement placement, Action<bool> onClosed, Action<string> onReward = null)
++        /// <summary>onClosed runs once at native close; earned is a snapshot. A reward may follow it.
++        /// Cancel the returned guard when abandoning a context-specific reward. onCancelled also reports failures/recovery.</summary>
++        public AdCompletionGuard Show(AdPlacement placement, Action<bool> onClosed, Action<string> onReward = null, Action onCancelled = null)
+         {
+             Analytics.Event("ad_click", placement.ToString());
+             string reason = UnavailableReason(placement);
+             if (reason != null)
+             {
+                 Analytics.Event("ad_unavailable", placement + " reason=" + reason);
++                var unavailable = new AdCompletionGuard();
++                unavailable.TryCancel();
++                unavailable.TryClose();
++                SafeInvoke(onCancelled);
+                 SafeInvoke(() => onClosed?.Invoke(false));
+-                return;
++                return unavailable;
+             }
+             var show = new ShowState { id = Guid.NewGuid().ToString("N"), placement = placement,
+-                started = Time.unscaledTime, closed = onClosed, reward = onReward };
++                started = Time.unscaledTime, closed = onClosed, reward = onReward, cancelled = onCancelled };
+             _show = show;
++            _pendingRewards.Add(show);
+             Analytics.Event("ad_request", Detail(show));
+             if (AudioDirector.I != null) AudioDirector.I.DuckForAd(true);
+             try
+@@ -272,19 +282,32 @@ namespace EdgeRush
+                 });
+             }
+             catch (Exception e) { Close(show, e.GetType().Name); }
++            return show.guard;
+         }
+         bool Current(ShowState show) => !_disposed && ReferenceEquals(_show, show) && !show.guard.Closed;
+         static string Detail(ShowState show) => "placement=" + show.placement + " showId=" + show.id;
+         void Reward(ShowState show)
+         {
+-            if (!Current(show) || !show.guard.TryReward()) return;
++            if (_disposed || !show.guard.TryReward()) return;
++            _pendingRewards.Remove(show);
+             Analytics.Event("ad_reward", Detail(show));
+             if (GameApp.I != null) GameApp.I.Save.totalAdViews++;
+             SafeInvoke(() => show.reward?.Invoke(show.id));
++            show.reward = null;
+             if (GameApp.I != null) GameApp.I.SaveNow();
+         }
+         void Close(ShowState show, string error)
+         {
++            if (_disposed) return;
++            // A failure may arrive after native close. Seal only this captured show's reward;
++            // it must not close or unduck a newer presentation.
++            if (error != null && show.guard.TryCancel())
++            {
++                _pendingRewards.Remove(show);
++                show.reward = null;
++                SafeInvoke(show.cancelled);
++                show.cancelled = null;
++            }
+             if (!Current(show) || !show.guard.TryClose()) return;
+             _show = null;
+             if (_recoveryRoot != null) _recoveryRoot.SetActive(false);
+@@ -295,6 +318,7 @@ namespace EdgeRush
+             state.attempts = 0;
+             state.retryAt = Time.unscaledTime + 1f;
+             SafeInvoke(() => show.closed?.Invoke(show.guard.Rewarded));
++            show.closed = null;
+         }
+         static void SafeInvoke(Action callback)
+         {
+@@ -305,6 +329,7 @@ namespace EdgeRush
+             Action callback;
+             while (_mainThread.TryDequeue(out callback)) SafeInvoke(callback);
+             if (_provider == null || _disposed) return;
++            _pendingRewards.RemoveWhere(show => show.guard.Cancelled || show.guard.Rewarded);
+             if (_initializing && Time.unscaledTime - _initStarted > RequestTimeoutSeconds)
+             {
+                 _initializing = false;
+@@ -360,6 +385,14 @@ namespace EdgeRush
+         {
+             _disposed = true;
+             _initGeneration++;
++            foreach (var show in _pendingRewards)
++            {
++                show.guard.TryCancel();
++                SafeInvoke(show.cancelled);
++                show.reward = null;
++                show.cancelled = null;
++            }
++            _pendingRewards.Clear();
+             _show = null;
+             if (AudioDirector.I != null) AudioDirector.I.DuckForAd(false);
+             _provider?.Dispose();
+@@ -368,7 +401,7 @@ namespace EdgeRush
+     }
+ 
+ #if UNITY_EDITOR || DEVELOPMENT_BUILD
+-    public enum MockAdOutcome { Success, Skipped, Closed, Failed }
++    public enum MockAdOutcome { Success, Skipped, Closed, Failed, CloseThenReward }
+     /// <summary>Set NextOutcome/DelaySeconds for deterministic QA. Never compiled into a release player.</summary>
+     public class MockAdProvider : IAdProvider
+     {
+@@ -459,6 +492,14 @@ namespace EdgeRush
+                 yield return new WaitForSecondsRealtime(0.7f);
+             }
+             _routine = null;
++            if (outcome == MockAdOutcome.CloseThenReward)
++            {
++                var callbacks = _callbacks;
++                Finish(null);
++                yield return new WaitForSecondsRealtime(0.7f);
++                callbacks?.Reward?.Invoke();
++                yield break;
++            }
+             Finish(outcome == MockAdOutcome.Failed ? "mock_failure" : null);
+         }
+         void Finish(string error)
+diff --git a/Assets/Scripts/UI/GameScreens.cs b/Assets/Scripts/UI/GameScreens.cs
+index bb3038e..31075ff 100644
+--- a/Assets/Scripts/UI/GameScreens.cs
++++ b/Assets/Scripts/UI/GameScreens.cs
+@@ -167,7 +167,7 @@ namespace EdgeRush
+     {
+         Text _countdown;
+         Text _multiplier;
+-        Text _adLabel;
++        Text _adLabel, _declineLabel;
+         Button _adButton;
+         float _remaining;
+         bool _active;
+@@ -190,8 +190,9 @@ namespace EdgeRush
+                 () => { if (_active) GameApp.I.WatchReviveAd(); }, 0, -100, 640, 130, 1f, Palette.Magenta, Art.IconVideo());
+             _adLabel = _adButton.GetComponentInChildren<Text>();
+ 
+-            Ui.MakeButton(panel, "NO THANKS", 30, Palette.PanelFillSoft, Palette.TextDim,
++            var decline = Ui.MakeButton(panel, "NO THANKS", 30, Palette.PanelFillSoft, Palette.TextDim,
+                 () => { if (_active) GameApp.I.DeclineRevive(); }, 0, -260, 420, 84, 0.3f);
++            _declineLabel = decline.GetComponentInChildren<Text>();
+ 
+             Ui.MakeLabel(panel, "One revive per run. Clears traffic ahead.\nBrief collision protection, then normal speed resumes.",
+                 24, Palette.TextDim, TextAnchor.MiddleCenter, 0, -370, 690, 90, false, true);
+@@ -202,6 +203,7 @@ namespace EdgeRush
+             if (_tickRoutine != null) Hub.StopCoroutine(_tickRoutine);
+             _remaining = seconds;
+             _active = true;
++            _declineLabel.text = "NO THANKS";
+             _countdown.text = Mathf.CeilToInt(_remaining).ToString();
+             _multiplier.text = comboLevel > 1
+                 ? "Revive keeps your x" + comboLevel + " multiplier."
+@@ -218,6 +220,18 @@ namespace EdgeRush
+             _tickRoutine = Hub.StartCoroutine(Tick());
+         }
+ 
++        public void PresentPendingReward()
++        {
++            if (_tickRoutine != null) { Hub.StopCoroutine(_tickRoutine); _tickRoutine = null; }
++            _active = true;
++            _countdown.text = "...";
++            _multiplier.text = "WAITING FOR REWARD";
++            _adLabel.text = "WAITING FOR REWARD";
++            _adButton.interactable = false;
++            _declineLabel.text = "CONTINUE TO RESULTS";
++            Show();
++        }
++
+         IEnumerator Tick()
+         {
+             while (_remaining > 0f && _active)
+diff --git a/Assets/Scripts/UI/MetaScreens.cs b/Assets/Scripts/UI/MetaScreens.cs
+index 7fc835c..a5e0807 100644
+--- a/Assets/Scripts/UI/MetaScreens.cs
++++ b/Assets/Scripts/UI/MetaScreens.cs
+@@ -134,15 +134,27 @@ namespace EdgeRush
+                 Hub.Toast.Show(app.Ads.UnavailableReason(AdPlacement.SkinUnlock), Palette.TextDim);
+                 return;
+             }
++            bool rewarded = false, presented = false;
++            System.Action presentReward = () =>
++            {
++                if (!rewarded || presented || Root == null || !Visible) return;
++                presented = true;
++                Hub.Toast.Show(app.Save.Owns("ghost") ? "CHROME GHOST UNLOCKED!" : "PROGRESS SAVED", Palette.Magenta);
++            };
+             app.Ads.Show(AdPlacement.SkinUnlock, earned =>
+             {
+-                if (Root == null) return;
+-                Refresh();
+-                if (earned) Hub.Toast.Show(app.Save.Owns("ghost") ? "CHROME GHOST UNLOCKED!" : "PROGRESS SAVED", Palette.Magenta);
++                if (Root != null && Visible) Refresh();
++                presentReward();
+             }, showId =>
+             {
+-                Progression.AddAdSkinProgress(app.Save, "ad:" + showId + ":skin");
++                string key = "ad:" + showId + ":skin";
++                if (Progression.HasReceipt(app.Save, key)) return;
++                Progression.AddAdSkinProgress(app.Save, key);
++                if (!Progression.HasReceipt(app.Save, key)) return;
++                rewarded = true;
+                 app.SaveNow();
++                if (Root != null && Visible) Refresh();
++                if (!app.Ads.IsShowing) presentReward();
+             });
+         }
+         public void OpenOn(string skinId) { _index = Skins.IndexOf(skinId); }
+diff --git a/Assets/Scripts/UI/UiRoot.cs b/Assets/Scripts/UI/UiRoot.cs
+index 2815738..8a7648e 100644
+--- a/Assets/Scripts/UI/UiRoot.cs
++++ b/Assets/Scripts/UI/UiRoot.cs
+@@ -120,10 +120,19 @@ namespace EdgeRush
+         }
+ 
+         float _adRefreshTime;
++        DateTime _calendarDate;
+         void Update()
+         {
+-            if (Time.unscaledTime < _adRefreshTime || GameApp.I == null || GameApp.I.Ads == null) return;
++            if (Time.unscaledTime < _adRefreshTime || GameApp.I == null) return;
+             _adRefreshTime = Time.unscaledTime + 0.5f;
++            var today = DateTime.Now.Date;
++            if (_calendarDate != today)
++            {
++                _calendarDate = today;
++                if (Daily != null && Daily.Visible) Daily.Refresh();
++                if (Quests != null && Quests.Visible) Quests.Refresh();
++            }
++            if (GameApp.I.Ads == null) return;
+             if (Results != null && Results.Visible) Results.RefreshAdState();
+             if (Garage != null && Garage.Visible) Garage.RefreshAdState();
+             if (Daily != null && Daily.Visible) Daily.RefreshAdState();
+diff --git a/Assets/Editor/UiStateChecks.cs b/Assets/Editor/UiStateChecks.cs
+new file mode 100644
+--- /dev/null
++++ b/Assets/Editor/UiStateChecks.cs
+@@ -0,0 +1,131 @@
++using System;
++using System.Reflection;
++using UnityEditor;
++using UnityEngine;
++
++namespace EdgeRush.EditorTools
++{
++    /// <summary>Real-screen checks; requires the isolated Play Mode verification save.</summary>
++    public static class UiStateChecks
++    {
++        static int _checks;
++
++        [MenuItem("EdgeRush/Checks/Menu Wallet and Calendar")]
++        public static void Run()
++        {
++            if (!Application.isPlaying || GameApp.I == null || GameApp.I.State != GameState.Menu ||
++                Array.IndexOf(Environment.GetCommandLineArgs(), "-edgeRushVerification") < 0)
++                throw new InvalidOperationException("UI state checks require an idle menu in Play Mode with -edgeRushVerification.");
++
++            var app = GameApp.I;
++            var ui = app.UI;
++            string original = JsonUtility.ToJson(app.Save);
++            var ads = app.Ads;
++            _checks = 0;
++            try
++            {
++                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(new SaveData()), app.Save);
++                app.Save.Sanitize();
++                // Free gifts and calendar changes must work without an ad provider.
++                app.Ads = null;
++                app.EnterMenu();
++                CheckWallet(app, ui);
++                CheckDailyRollover(app, ui);
++                CheckQuestRollover(app, ui);
++                Debug.Log("[Checks] Menu wallet and calendar passed (" + _checks + " assertions).");
++            }
++            finally
++            {
++                app.Ads = ads;
++                JsonUtility.FromJsonOverwrite(original, app.Save);
++                app.EnterMenu();
++                app.SaveNow();
++            }
++        }
++
++        static void CheckWallet(GameApp app, UiRoot ui)
++        {
++            var wallet = Field<UnityEngine.UI.Text>(ui.Menu, "_coins");
++            Require(wallet.text == "0", "fresh menu wallet starts at zero");
++            ui.Daily.Show(true);
++            var claim = Field<UnityEngine.UI.Button>(ui.Daily, "_claim");
++            Require(claim.interactable, "fresh daily claim is enabled");
++            claim.onClick.Invoke();
++            Require(app.Save.coins == 50 && !claim.interactable, "daily button grants fifty once");
++            ui.Daily.Hide(true);
++            Require(ui.Menu.Visible && !ui.Daily.Visible && wallet.text == "50", "modal back refreshes the menu wallet");
++        }
++
++        static void CheckDailyRollover(GameApp app, UiRoot ui)
++        {
++            ui.Daily.Show(true);
++            var claim = Field<UnityEngine.UI.Button>(ui.Daily, "_claim");
++            Require(!claim.interactable, "already-claimed screen is disabled before rollover");
++            // Keep yesterday's rendered state while advancing its saved calendar relationship.
++            // This models midnight without changing the machine clock or adding a runtime clock seam.
++            app.Save.dailyDate = SaveSystem.Yesterday;
++            SetField(ui, "_calendarDate", DateTime.Now.Date.AddDays(-1));
++            Poll(ui);
++            Require(claim.interactable && claim.GetComponentInChildren<UnityEngine.UI.Text>().text == "CLAIM  75",
++                "visible daily claim advances to the next gift after midnight");
++            Require(app.Save.coins == 50, "calendar refresh never grants a gift automatically");
++            ui.Daily.Hide(true);
++        }
++
++        static void CheckQuestRollover(GameApp app, UiRoot ui)
++        {
++            ui.Quests.Show(true);
++            var previous = app.Save.quests;
++            var q = previous[0];
++            q.progress = Progression.QuestById(q.id).target;
++            ui.Quests.Refresh();
++            var rows = Field<Array>(ui.Quests, "_rows");
++            Require(Field<UnityEngine.UI.Button>(rows.GetValue(0), "claim").interactable,
++                "completed quest is claimable before midnight");
++
++            app.Save.questDate = SaveSystem.Yesterday;
++            SetField(ui, "_calendarDate", DateTime.Now.Date.AddDays(-1));
++            Poll(ui);
++            Require(app.Save.questDate == SaveSystem.Today && !ReferenceEquals(previous, app.Save.quests),
++                "visible mission screen installs today's quest set after midnight");
++            for (int i = 0; i < app.Save.quests.Count; i++)
++                Require(app.Save.quests[i].progress == 0 && !Field<UnityEngine.UI.Button>(rows.GetValue(i), "claim").interactable,
++                    "new-day quest row clears yesterday's progress and claim state " + i);
++
++            var current = app.Save.quests;
++            current[0].progress = 1;
++            Poll(ui);
++            Require(ReferenceEquals(current, app.Save.quests) && current[0].progress == 1,
++                "same-day polling preserves quest progress");
++
++            ui.Quests.Hide(true);
++            app.Save.questDate = SaveSystem.Yesterday;
++            SetField(ui, "_calendarDate", DateTime.Now.Date.AddDays(-1));
++            Poll(ui);
++            Require(app.Save.questDate == SaveSystem.Yesterday && ReferenceEquals(current, app.Save.quests),
++                "calendar polling leaves hidden mission screens alone");
++            ui.Quests.Show(true);
++            Require(app.Save.questDate == SaveSystem.Today && !ReferenceEquals(current, app.Save.quests),
++                "opening a hidden mission screen still installs today's quests");
++            ui.Quests.Hide(true);
++        }
++
++        static void Poll(UiRoot ui)
++        {
++            SetField(ui, "_adRefreshTime", -1f);
++            typeof(UiRoot).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(ui, null);
++        }
++
++        static T Field<T>(object owner, string name) =>
++            (T)owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).GetValue(owner);
++
++        static void SetField(object owner, string name, object value) =>
++            owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(owner, value);
++
++        static void Require(bool condition, string message)
++        {
++            _checks++;
++            if (!condition) throw new InvalidOperationException("UI state regression: " + message);
++        }
++    }
++}
+diff --git a/Assets/Editor/UiStateChecks.cs.meta b/Assets/Editor/UiStateChecks.cs.meta
+new file mode 100644
+--- /dev/null
++++ b/Assets/Editor/UiStateChecks.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 0495bd491d824269baac93e79b6859af

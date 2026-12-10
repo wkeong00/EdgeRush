@@ -1,8 +1,10 @@
 # Edge Rush · TapTap 国际版上线与广告盈利执行清单
 
+> **暂停断点（2026-12-11，用户要求）：**本地发布代码加固草稿尚未编译／运行验收，广告异常回调检查未补完；Unity CLI已更新1.3.0，隔离Editor启动未就绪并提示登录过期。用户约五小时后通知恢复，期间不自动继续。接手先读[暂停记录及WIP补丁](verification-release/2026-12-11-pause-checkpoint.md)，其余已完成里程碑和广告资格阻塞不变。
+
 > 创建日期：2026-11-15；最新后台核对：2026-12-11（Asia/Singapore）
 >
-> 文档版本：1.12（2026-12-11 Mintegral原线程跟进发送与回读核验）
+> 文档版本：1.13（2026-12-11用户暂停／未验证代码续接断点）
 >
 > 当前阶段：用户提供Unity Grow Support工单**00945668**答复：新竞价位不能standalone；Unity Ads／LevelPlay正式广告需要Google Play或App Store条目，**当前TapTap-only路线不支持**。用户未改变发行范围；现有账号／ID／Verified付款档案保留。Mintegral原询问已于11月22日发送；12月11日用户报告仍未收到回复，并明确授权一次跟进，已通过Gmail连接器在原线程发送并回读SENT，见[跟进记录](verification-release/2026-12-11-mintegral-follow-up.md)。等待适用答复、尚未获批准，不自动重复发信。原签名密码／证书只读核验及Unity签名配置已完成，用户确认外部备份；外部副本恢复、正式APK、实体真机和真实SDK仍待。
 >
