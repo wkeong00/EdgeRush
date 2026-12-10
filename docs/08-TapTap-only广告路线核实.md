@@ -57,12 +57,14 @@
 | Unity Ads 直连 | 工单00945668明确新竞价位不能standalone，旧说明针对已有placements | 当前配置不走直连；不安装Legacy包 |
 | LevelPlay／ironSource | 工单00945668明确正式广告／收入需Play或App Store条目；TapTap不支持、Temp不够production | 当前TapTap-only路线不成立；未授权新增商店，暂不接入。[账户](https://docs.unity.com/en-us/grow/levelplay/platform/get-started/create-account)、[应用](https://docs.unity.com/en-us/grow/levelplay/platform/get-started/add-app) |
 | AppLovin MAX | 官方说明替代商店并非正式支持范围，可手工添加但风险自行承担 | 不优先用于此次需要明确上架／收款路径的首轮验证。[官方说明](https://support.applovin.com/en/max/max-dashboard/ad-units/create-an-ad-unit) |
-| Mintegral | 官方 API 支持未上商店、`other` 商店和 rewarded video | 可作第二候选；仍需确认 `.io` 流量、马来西亚个人与付款。[API](https://cdn-adn-https.rayjump.com/cdn-adn/open_api/MintegralAPI.html) |
+| Mintegral | 官方 API 支持未上商店、`other` 商店和 rewarded video | Unity否定当前提案后，现为已发资格询问的第一候选；仍需确认 `.io` 流量、马来西亚个人与付款，未获正式批准。[API](https://cdn-adn-https.rayjump.com/cdn-adn/open_api/MintegralAPI.html) |
 | TopOn | 允许手工添加和测试；API 列 TapTap，但示例为 `.cn`；第三方源各自结算 | 聚合本身不保证广告需求或付款。ADX 需另谈协议，暂不先增加聚合层。[账号／结算](https://help.toponad.net/docs/MfO9IZ)、[API](https://help.toponad.net/docs/App-API-v3) |
 
 Mintegral 和 TopOn ADX 的通用条款都存在低于 US$1,000 默认累积、低额申请由开发者承担银行费用等约定。它们不是简单的“完全不能低额提款”，但小流量项目可能较难达到经济上合适的首次收款；最终要看实际协议与费用。[Mintegral §5.2](https://dev.mintegral.com/document/term-en.pdf)、[TopOn §3.2.5](https://www.toponad.net/en/terms)。
 
 ## 4. 依次执行的核验门槛
+
+2026-12-11进度补记：TapTap游戏`34316465`已创建、部分商店草稿保存成功，仍未发布或上传APK。[创建记录](verification-release/2026-12-11-taptap-draft.md)不改变本节的广告资格结论；尚未取得适用Mintegral答复，本轮没有重新检查完整邮箱，不能把“仓库没有回复记录”写成“对方确定没有回信”。原邮件不重复发送。
 
 - [x] 用户确认 TapTap-only、个人、马来西亚、公开开发者资料及首轮试玩范围。
 - [x] 初查主要候选的商店限制，曾选择Unity Ads直连核实；现已收到否定当前提案的明确答复，此历史勾选不是路线批准。
