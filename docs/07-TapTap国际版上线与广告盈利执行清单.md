@@ -2,9 +2,9 @@
 
 > 创建日期：2026-11-15；最新后台核对：2026-12-11（Asia/Singapore）
 >
-> 文档版本：1.11（2026-12-11 TapTap游戏创建与草稿保存／读取核验）
+> 文档版本：1.12（2026-12-11 Mintegral原线程跟进发送与回读核验）
 >
-> 当前阶段：用户提供Unity Grow Support工单**00945668**答复：新竞价位不能standalone；Unity Ads／LevelPlay正式广告需要Google Play或App Store条目，**当前TapTap-only路线不支持**。用户未改变发行范围；现有账号／ID／Verified付款档案保留。Mintegral资格询问已获单独授权并从支持邮箱发送，Gmail显示Message sent，等待适用答复、尚未获批准。原签名密码／证书只读核验及Unity签名配置已完成，用户确认外部备份；外部副本恢复、正式APK、实体真机和真实SDK仍待。
+> 当前阶段：用户提供Unity Grow Support工单**00945668**答复：新竞价位不能standalone；Unity Ads／LevelPlay正式广告需要Google Play或App Store条目，**当前TapTap-only路线不支持**。用户未改变发行范围；现有账号／ID／Verified付款档案保留。Mintegral原询问已于11月22日发送；12月11日用户报告仍未收到回复，并明确授权一次跟进，已通过Gmail连接器在原线程发送并回读SENT，见[跟进记录](verification-release/2026-12-11-mintegral-follow-up.md)。等待适用答复、尚未获批准，不自动重复发信。原签名密码／证书只读核验及Unity签名配置已完成，用户确认外部备份；外部副本恢复、正式APK、实体真机和真实SDK仍待。
 >
 > 2026-12-11已在Gizmobyte厂商后台（ID `33864694`）成功创建首个Edge Rush游戏，游戏ID **`34316465`**；图标、英文About、网站、Android 8.0最低要求和品牌封面已填入／上传，执行保存草稿后再读取，实际提示“读取草稿成功”。页面版本为 **`V-20261211`，未发布**；Android／Malaysia仅1/169／敬请期待已复核。未上传APK或真实游戏截图，未点击下一步或提交审核，没有发布／实际下载证据。2026-11-25未保存／图标受阻仅是历史状态，已由本次创建及草稿证据覆盖。见[本次核对记录](verification-release/2026-12-11-taptap-draft.md)。
 >
@@ -105,7 +105,7 @@ AdMob 已注册，暂时保留；A03 的初始付款资料不是当前 TapTap-on
 - [x] **C00c｜你＋我，收款档案验证完成**：最新 Payment Info 截图显示 **Payout profile: Verified**，此前税表未收到／付款暂扣红条已不再显示。实际后台提供 Malaysia／MYR／Local Bank Transfer，页面所示最低付款门槛 USD100、交易费 USD5，另有 FX fee。此勾选仅表示档案验证，不表示应用正式广告批准、已达到付款条件或实际到账；M2／M3 仍未完成。个人资料不入库。
 - [ ] **C00d｜我**：资格明确后记录最终 Provider／版本／SDK 数据清单，改写 P4／P5／P10／P12 的专属步骤和发布校验，再安装真实 SDK。资格未明确时不继续默认接入 AdMob，也不同时装多个广告聚合平台。
 - [x] **C00e｜我＋你，接法已澄清**：当前位需聚合；支持建议新项目使用`com.unity.services.levelplay`＋Unity Ads bidder，现有Game ID／位可手动复用，但TapTap-only仍不满足正式条件。保持配置，不安装或错误传入旧直连接口。
-- [ ] **C00f｜共同，新的外部依赖**：核实Mintegral等是否明确接受TapTap.io-only、未上线应用、马来西亚个人和可接受的低额结算；用户已单独授权[12正文](12-Mintegral资格核实与询问草稿.md)，2026-11-22从`wkeongg@gmail.com`发送给`developer@mintegral.com`，无附件，Gmail显示Message sent。等待适用答复，未获正式资格；不重复发送同一询问。
+- [ ] **C00f｜共同，新的外部依赖**：核实Mintegral等是否明确接受TapTap.io-only、未上线应用、马来西亚个人和可接受的低额结算；[12原询问](12-Mintegral资格核实与询问草稿.md)已于2026-11-22从`wkeongg@gmail.com`发送给`developer@mintegral.com`。2026-12-11用户报告仍未回复并授权一次跟进；定向查询未发现匹配来信，已在原线程发送一次简短跟进并回读SENT，无附件／新增收件人。等待适用答复，未获正式资格；不自动重复发信，详见[跟进记录](verification-release/2026-12-11-mintegral-follow-up.md)。
 
 研究证据与未决点见 [仅 TapTap 广告路线核实](08-TapTap-only广告路线核实.md)。Unity 来源：[Store IDs](https://docs.unity.com/en-us/grow/dashboard/get-started/project/settings#store-ids)、[平台支持 FAQ](https://docs.unity.com/en-us/grow/ads/references/faq)。
 
@@ -382,7 +382,7 @@ AdMob 已注册，暂时保留；A03 的初始付款资料不是当前 TapTap-on
 | Unity／SDK 版本 | Unity 6000.6.7f1；实际广告／UMP 版本待 C01 |
 | 网站／隐私／支持邮箱 | https://wkeong00.github.io/EdgeRush/ ／ privacy.html ／ support.html；公开支持邮箱wkeongg@gmail.com；当前内部测试版政策，最终SDK后更新 |
 | Unity 账号与工具 | CLI已更新1.0.1／项目Pipeline1.0.0，Editor仍6000.6.7f1；Cloud／应用／竞价位／付款Verified配置保留，00945668已否定当前TapTap-only正式路线。账号详情见11 |
-| 广告平台选择 | Unity候选已被否定；Mintegral询问已获授权并发送，等待适用答复，尚无已批准真实Provider；不安装SDK、不自行切Play |
+| 广告平台选择 | Unity候选已被否定；Mintegral11月22日原询问及12月11日另获授权的一次原线程跟进均已发送，等待适用答复，尚无已批准真实Provider；不自动重发、不安装SDK、不自行切Play |
 | Unity Monetization 应用 | Edge Rush／Android，关联 EdgeRush；Game ID `800438692`；Store ID 未设置；依据用户后台截图 |
 | Unity 广告位／测试模式 | Rewarded `BP_Rewarded_Android`已创建；C00e已澄清需聚合，当前TapTap-only不适用正式收入。测试模式仍未核实，现有配置保留不接SDK |
 | Unity 收款档案 | 最新 Payment Info 显示 Verified，原付款暂扣提示消失；不等于正式投放或到账 |
@@ -415,7 +415,7 @@ AdMob 已注册，暂时保留；A03 的初始付款资料不是当前 TapTap-on
 
 1. 首个内部Android APK已完成构建、静态审计及单台BlueStacks安装／核心流程／Mock奖励／重启存档初测；继续准备实体设备验收和正式包测试。真实触摸、性能／温度、后台音频、网络失败、同签名升级和真实广告仍待，不重复将“安装尚未开始”列为当前状态。
 2. 网站与签名引用已准备，继续外部备份恢复和真实图文素材；TapTap游戏34316465已创建，图标／品牌封面／英文About／网站／Android 8.0要求已入基本资料草稿，保存后读取成功，`V-20261211`未发布。接续[该草稿](https://developer.taptap.io/33864694/app/34316465/update-app-v2?panel=basic_info&version=V-20261211)，补真实候选包截图、正式APK和完整声明后再核对下一步；不重复创建。保留已Verified付款档案，不重复填报。
-3. [Unity回复00945668](10-Unity广告接入支持询问.md)已明确当前TapTap-only路线不支持正式收入，停止原直连验证；[Mintegral询问](12-Mintegral资格核实与询问草稿.md)已获授权并发送，等待适用答复。两个平台原询问都不重复发送，不因发出邮件就安装SDK。
+3. [Unity回复00945668](10-Unity广告接入支持询问.md)已明确当前TapTap-only路线不支持正式收入，停止原直连验证；[Mintegral原询问及一次跟进](12-Mintegral资格核实与询问草稿.md)均已按各次用户授权发送，等待适用答复。不自动重复发信，不因发出邮件就安装SDK。
 4. 得到支持的接法后锁定真实 SDK／Provider，改写广告发布校验与政策，完成真实测试广告／奖励／隐私验收。
 5. 正式签名与真机候选包通过后，提交 TapTap 审核、核对实际下载，再核验正式广告收入及实际到账。
 
@@ -456,5 +456,6 @@ AdMob 已注册，暂时保留；A03 的初始付款资料不是当前 TapTap-on
 | 2026-11-25 | TapTap后台实际核对与创建表单准备，未保存 | 用户手动登录IAB；Gizmobyte厂商列表ID33864694、头像Thingamajig，列表无游戏卡片，创建表单可达。填入厂商开发商＋发行商、街机、其他平台未发布、Android／Malaysia仅1/169／敬请期待、English默认／Edge Rush，平台修订v-20261125。移除默认占位图标后，受支持文件选择器上传尝试未成功；页面仍要求图标，未点击Save and Submit，没有游戏ID、已保存草稿、审核或发布。见[核对记录](verification-release/2026-11-25-taptap-preflight.md) | 保留未保存表单，先上传实际项目图标并核对创建动作，再回读游戏ID／保存状态；正式包、真实截图与广告资格仍待，不将表单值写成已创建或已公开 |
 | 2026-11-25 | B00a：既有Development APK单台模拟器初测完成 | BlueStacks5.22.167.1006／Pie64原生APK选择器安装既有dev-ready包，hash与上方B00a一致；青色Launcher图标、教学、两次碰撞结算、重开／暂停恢复、签到50＋Daily Mock奖励30、车库差额和移除游戏最近任务后的best3／80金币／Daily状态持久化均已观察。TEST AD明确仅Editor／Development，未产生真实广告收入；未卸载／清数据／使用ADB／更改安全设置，也未改代码／重建。见[初测记录](verification-release/2026-11-25-android-emulator-smoke.md) | 实体触摸、性能／温度、后台音频、网络失败、升级与真实SDK／正式广告仍待；未导出正式商店截图。TapTap表单仍缺图标且未保存 |
 | 2026-12-11 | TapTap首个游戏创建成功、基本资料草稿保存／读取 | Gizmobyte厂商33864694下创建Edge Rush游戏34316465，`V-20261211`未发布；上传512项目图标及1920×1080品牌封面，填09英文About、网站和Android 8.0要求，保存草稿后读取提示“读取草稿成功”。复核开发商＋发行商、街机、其他平台未发布、Android及Malaysia仅1/169／敬请期待。账号2026-12-02 18:13:23资料修改通过通知仅属账号资料，不是游戏审核。后台显示公众格式URL `https://taptap.io/app/34316465`，未验证公开可访问或可下载。见[记录](verification-release/2026-12-11-taptap-draft.md) | 未上传APK／真实游戏截图，未点下一步或提交审核、未发布；补至少3张真实候选APK竖屏9:16／≥720×1280截图、完整资料、正式包及设备验收。广告资格／真实SDK／收入仍未完成，不重建游戏条目 |
+| 2026-12-11 | Mintegral一次原线程跟进已授权、发送并回读 | 用户报告仍未回复并明确要求再发一次；Gmail连接器定向查询仅返回11月22日原询问、无下一页，未发现匹配来信。核对发件账号后，在原线程于01:17:47 SGT向唯一原收件人developer@mintegral.com发送简短跟进，无CC／BCC／附件；发送返回SENT，回读同线程为两封SENT并核对收发件人／正文。见[跟进记录](verification-release/2026-12-11-mintegral-follow-up.md) | 等待TapTap.io-only付费激励广告、马来西亚个人／流量／付款和具体SDK模式的适用答复；发送回执不代表送达或资格批准。不自动重发，不据此安装SDK或切换发行范围 |
 
 每次推进追加一行：任务 ID、代码 commit／产物／后台状态、实际检查、需你操作事项、外部等待。没有证据的任务继续保持未勾选。
