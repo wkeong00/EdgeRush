@@ -2,13 +2,13 @@
 
 一款竖屏 3 车道「擦边躲避」超休闲游戏，目标平台 TapTap 国际版（Android），靠激励视频广告变现。
 
-**当前暂停（2026-12-11，用户要求）：**发布代码加固已有本地草稿，尚未编译／验收，未直接合入main源码。恢复先读[暂停断点及可迁移WIP补丁](docs/verification-release/2026-12-11-pause-checkpoint.md)，不要把草稿当作已完成。
+**2026-12-13 已恢复开发。** 游戏核心和模拟广告流程通过 178 项 Editor、120 项 Play Mode 检查，已生成新 Android 内测包，见[验证与文件指纹](docs/verification-release/2026-12-13-release-hardening.md)。尚未上架、投放真实广告或获得收入。当前版本已包含 12 月 11 日草稿的后续修改，请勿重放旧补丁。
 
 **新电脑／新 agent 先读：[项目现状与跨电脑交接](docs/11-项目现状与跨电脑交接.md)。** 2026-11-22 用户确认密钥已独立备份，原文件密码／证书核验和Unity签名配置已完成，外部副本恢复与正式APK仍待。[签名核验记录](docs/verification-release/2026-11-22-signing-setup.md)保存公开证据。签名文件和含密码私密副本不会随 GitHub clone 迁移。
 
-当前按 [上线与盈利执行清单](docs/07-TapTap国际版上线与广告盈利执行清单.md) 推进。用户仍选择先只发TapTap；[Unity工单00945668](docs/10-Unity广告接入支持询问.md)明确该分发方式不支持Unity Ads／LevelPlay正式广告收入，旧直连候选已失效。[Mintegral原询问](docs/12-Mintegral资格核实与询问草稿.md)已于11月22日发送；12月11日核查原会话未见回复后，按用户新授权在同一会话发送一次[跟进邮件](docs/verification-release/2026-12-11-mintegral-follow-up.md)，已回读确认SENT。仍待适用答复，尚未取得替代资格、接入真实广告或发布，不自动连续催发。开发者Thingamajig，厂商Gizmobyte；拟定包名`com.gizmobyte.edgerush`首次上传前仍待核对。
+按 [07 执行清单](docs/07-TapTap国际版上线与广告盈利执行清单.md) 推进。发行范围仍为 TapTap 国际版 Android，首批马来西亚英文成人测试。开发者 Thingamajig，厂商品牌 Gizmobyte，拟用包名 `com.gizmobyte.edgerush`。[Unity 工单 00945668](docs/10-Unity广告接入支持询问.md)已否定当前分发方式的 Unity Ads／LevelPlay 正式广告资格。**Mintegral 已回信，下一步由本人提交个人开发者申请。** 公开游戏页目前显示 404，若需上架链接先确认替代材料。详见[申请与待核实条件](docs/12-Mintegral资格核实与询问草稿.md)。
 
-2026-12-11：**TapTap首个游戏已创建，ID `34316465`，状态未发布**；图标已保存，英文简介、官网、最低Android 8.0及品牌封面草稿已保存并重新读取成功，地区仅马来西亚／敬请期待，见[最新后台记录](docs/verification-release/2026-12-11-taptap-draft.md)。仍缺正式APK、至少3张真实截图、完整声明／审核和实际下载。12月2日厂商资料修改获批不代表游戏获批。此前ARM64 Development APK在BlueStacks的基础玩法／Mock奖励／重开存档[初测](docs/verification-release/2026-11-25-android-emulator-smoke.md)继续有效；真机、同签名升级、正式包与真实广告仍待。Unity付款档案Verified仅代表该平台收款资料，不代表替代平台资格或已赚到收入。
+2026-12-11：**TapTap首个游戏已创建，ID `34316465`，状态未发布**；图标已保存，英文简介、官网、最低Android 8.0及品牌封面草稿已保存并重新读取成功，地区仅马来西亚／敬请期待，见[最新后台记录](docs/verification-release/2026-12-11-taptap-draft.md)。仍缺正式APK、至少3张真实截图、完整声明／审核和实际下载。12月2日厂商资料修改获批不代表游戏获批。11 月版 ARM64 Development APK在BlueStacks的基础玩法／Mock奖励／重开存档[初测](docs/verification-release/2026-11-25-android-emulator-smoke.md)仅对应旧版；真机、同签名升级、正式包与真实广告仍待。Unity付款档案Verified仅代表该平台收款资料，不代表替代平台资格或已赚到收入。
 
 本项目是**可运行的 Unity 工程**，游戏界面、美术、音效在运行时由 C# 生成，没有需要手工摆放的场景或 prefab。应用图标及商店品牌图另由仓库程序绘图生成，源码和PNG／SVG见 [品牌素材](docs/store-assets/README.md)。
 

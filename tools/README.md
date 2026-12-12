@@ -1,12 +1,43 @@
-# Offline compile checks
+# Edge Rush verification tools
 
 For the actual Unity Editor release-setting checks, open this project with its pinned editor and installed Pipeline package. From the repository root, with Unity CLI on PATH:
 
 ```powershell
-unity command script eval --code 'EdgeRush.EditorTools.ReleaseSetupChecks.Run(); EdgeRush.EditorTools.ReleaseBuildRegressionChecks.Run(); return "PASS";' --project-path (Get-Location).Path --caller plugin --skill unity-cli --format json
+unity command --caller plugin --skill unity-pipeline --project-path (Get-Location).Path --format json script eval 'EdgeRush.EditorTools.ReleaseSetupChecks.Run(); EdgeRush.EditorTools.ReleaseBuildRegressionChecks.Run(); return "PASS";'
 ```
 
 The equivalent Editor menus are **EdgeRush → Checks → Release Setup Preservation** and **Release Configuration Guards**. Run outside Play Mode. The checks temporarily set fictitious release fields and scene registrations, then restore originals in `finally`; they do not build an APK, install ad SDKs or publish. For a separate batch Editor, the executeMethod entry is `EdgeRush.EditorTools.ReleaseSetupChecks.RunBatch`; it exits that Editor after reporting the result. Never invoke RunBatch in a live Editor you intend to keep open.
+
+## Isolated Play Mode regression
+
+Use a dedicated Unity 6000.6.7f1 session with this project's Pipeline package. Start with the project closed and no unsaved work. From the repository root in PowerShell, run each step separately and check its result. A running Editor cannot inherit the verification flag.
+
+```powershell
+$project = (Get-Location).Path
+unity open $project --editor-version 6000.6.7f1 --batchmode --args "-edgeRushVerification" --until-ready --timeout 180 --format json
+$pipeline = @('--caller','plugin','--skill','unity-pipeline','--project-path',$project,'--format','json')
+unity command @pipeline console status
+unity command @pipeline editor set_auto_tick
+unity command @pipeline editor.playmode start
+unity status --until-ready --timeout 80 --project-path $project --format json
+unity command @pipeline script eval 'await Wait.Until(() => EdgeRush.GameApp.I != null && EdgeRush.GameApp.I.State == EdgeRush.GameState.Menu); return EdgeRush.GameApp.I.Ads.ProviderName;'
+unity command @pipeline script eval --timeout 100 -- --file tools/verify-playmode.cs --timeout 80
+unity command @pipeline console status
+```
+
+Expect `MockRewarded` at the idle menu. The file runs `UiStateChecks` and `AdCallbackChecks`, then returns its own flow checks. Inspect the Console entries since the starting cursor for both assertion counts and any errors. Save data is isolated under `Temp/VerificationSave`. The script controls mock timing and some gameplay inputs. Device and ad network behavior require separate checks.
+
+After success or failure, stop Play Mode if active, restore the auto-tick state and close only the dedicated Editor. This example assumes auto-tick was initially off.
+
+```powershell
+unity command @pipeline editor.playmode stop
+unity status --until-ready --timeout 80 --project-path $project --format json
+unity command @pipeline editor set_auto_tick -- --enabled false
+unity command @pipeline console status
+unity close $project --if-saved --timeout 45 --format json
+```
+
+See the [December results](../docs/verification-release/2026-12-13-release-hardening.md) for the last verified build.
 
 ## Lightweight offline alternative
 

@@ -1,12 +1,12 @@
 # Mintegral：TapTap 国际版资格核实与可审核询问草稿
 
-> 整理／官方网页查核：2026-11-22（Asia/Singapore）。
+> 初次整理于 2026-11-22，最新回信与注册页核对于 2026-12-13，时区为 Asia/Singapore。
 >
-> 状态：**2026-11-22原询问已获用户单独授权并通过Gmail发送；2026-12-11用户报告仍未回复并明确授权一次跟进，已于01:17:47（Asia/Singapore）通过Gmail连接器在原线程发送并回读SENT。等待资格答复，不自动重复发信。**
+> **已收到回信。** Mintegral 要求先申请开发者账号，审批通过后由商务联系。申请尚未提交，TapTap.io 独家发行和马来西亚个人收款条件尚未获确认。见第 10 节。
 >
 > 本文件不表示已经注册 Mintegral、通过应用审批、选定 SDK、获得正式广告填充或取得收入。不要据此安装 SDK 或切换发行路线。
 
-> 2026-12-11较早的TapTap后台整理阶段：游戏`34316465`已创建并保存部分商店草稿，仍未发布；后台显示`https://taptap.io/app/34316465`，尚未验证公开可见或下载。该阶段没有发送新邮件或取得适用批准；下方11月22日项目字段和已发正文保留发送当时原貌。同日后续的一次获授权跟进见第8节及[发送核验记录](verification-release/2026-12-11-mintegral-follow-up.md)，跟进没有附上游戏ID或后台／商店链接。
+> 2026-12-11 已创建 TapTap 游戏 `34316465` 并保存部分资料。12 月 13 日公开页显示 404，游戏仍未上线。下方保留原始询问和[一次跟进](verification-release/2026-12-11-mintegral-follow-up.md)的发送时间及内容。
 
 ## 1. 当前决策与需要解决的问题
 
@@ -69,7 +69,7 @@ API 里的 `other` 是候选依据，不是 TapTap International 的点名批准
 - 用户已对这份 Mintegral 收件人及英文草稿**单独明确授权发送**；不依赖之前的 Unity 询问授权。
 - 本次无附件，主题与第5节正文按下方版本发送，没有附 APK 或后台原件。
 - 可见回执：Gmail 先显示 Sending，随后实际显示 **Message sent** 与 **View message**；发送成功界面已被观测。
-- 11月22日发送时尚未打开已发送邮件的具体thread；12月11日后续已通过Gmail连接器读取原线程并发送一次跟进，见第8节。尚无Mintegral工单号、对方送达确认或资格答复；发送成功不等于收件方已送达、已审阅或批准。
+- 11 月 22 日发送原询问，12 月 11 日 01:17 在原线程跟进。对方于同日 18:50 回信，详见第 10 节。没有再次催发。
 - 原询问正文保留作历史记录；12月11日另获用户授权的一次简短跟进已经完成，不自动重复发信。
 
 ## 5. 已发送的英文询问正文
@@ -126,7 +126,7 @@ Public contact: wkeongg@gmail.com
 | 用户单独发送授权 | **两次均已取得**；11月22日原询问，及12月11日用户报告仍未回复后明确授权的一次跟进；不扩大为自动反复发信或新收件人授权 |
 | 实际发送日期／渠道／回执 | **2026-11-22，Chrome Gmail**，可见Message sent／View message；**2026-12-11 01:17:47 SGT，Gmail连接器原线程跟进**，返回SENT且回读成功。均从wkeongg@gmail.com发给developer@mintegral.com，无CC／BCC／附件 |
 | thread／工单号 | 12月11日已读取原线程并回读同线程两封SENT；邮件／线程标识及私人Gmail链接不写入公开仓库。未取得Mintegral工单号 |
-| 送达／回复状态 | 用户12月11日报告仍未回复；本次定向查询未发现匹配来信，具体范围见[核验记录](verification-release/2026-12-11-mintegral-follow-up.md)。尚无对方送达确认或资格答复；SENT不等于送达或商业资格批准 |
+| 回复状态 | 2026-12-11 18:50:37 SGT 收到 Mintegral 申请指引，12 月 13 日核对原线程。商务审核和项目资格待确认 |
 | TapTap.io-only 正式资格 | 待明确答复；通用“支持 Android／其他商店”不够 |
 | 未发布应用审核与正式商店证据 | 待明确接受的资料和时点 |
 | SDK／版本／direct或in-house模式 | 待可执行的准确官方指引，不凭 API 字段自行推断 |
@@ -166,9 +166,29 @@ Public contact: wkeongg@gmail.com
 
 本项目最后用户确认没有可用Android真机，所以实体设备也是实际新增依赖。新增Play条目可以形成另一条路线，但不能由此预先承诺任何广告平台会自动批准投放、收入或付款。
 
-## 10. 本轮结束后的下一步
+## 10. 收到开发者申请指引，商业条件仍待确认
 
-1. 保留现有 TapTap-only 选择，先完成不依赖广告路线的签名恢复、设备和商店准备。
-2. 原询问与一次另获授权的跟进均已发送，回执见第4／6／8节；**不自动重复发信**。
-3. 等待并核对原线程的回复；有新工单号或适用条件时补记，资格明确前不先接SDK。本次一次跟进授权已经执行，不扩大为自动反复发信或其他新收件人／新询问的授权。
-4. 如Mintegral否定或无明确适用答复，再由用户选择第二候选核实或新增Google Play路线。
+2026-12-13 用 Gmail 连接器重新读取原会话，见两封已发送邮件和一封 **2026-12-11 18:50:37 SGT** 的 Mintegral 来信。对方邀请开发者通过[变现平台注册页](https://dev.mintegral.com/user/signup?lang=en)提交申请，获批后由商务团队联系并说明细节。公开的[入门指引](https://www.mintegral.com/en/blog/getting-started-with-the-mintegral-open-source-sdk/)也描述了申请审核流程。本项目仍未提交申请。回信没有回答第 6 节各项商业问题，不能据此启用广告。
+
+### 10.1 开发者下一步
+
+1. 由本人打开上述表单。按已确认的个人主体选 **Personal**，国家选 **Malaysia**。公司或用户名一栏按个人申请的实际要求填写，公开名为 Thingamajig，Gizmobyte 仅作厂商品牌，未注册公司。
+2. 页面要求商店支持邮箱、验证码、联系电话或 WhatsApp、密码及确认。公开支持邮箱为 `wkeongg@gmail.com`，先核对与后台实际登记一致。本人在官网完成验证、阅读条款和隐私声明并决定是否同意。密码、验证码、证件、银行资料不要进聊天、邮件草稿或仓库。
+3. 当前没有运行中的广告聚合平台。选单有 **Others**，仅在其含义适用时选择并说明尚未集成。来源选项照实际情况填。
+4. **商店链接是当前风险。** 12 月 13 日浏览器打开 [TapTap 游戏页](https://taptap.io/app/34316465) 后转至 www 域名并显示 **404 Page Not Found**。商店后台有未发布草稿，不能作为可访问的商店链接。注册页有 App store link 字段，未提交表单，尚不知道是否接受空白、说明文字或其他资料。若允许说明，可如实写下方一句。不得捏造 Play 链接，也不要把 GitHub Pages 主页标成商店页。
+5. 若必须给出有效商店链接，停在这一栏，用下方草稿核实替代证据。若成功提交，仅记录提交日期、审核状态和待补材料。获批后向商务逐项核对第 6 节，优先取得仅 TapTap 国际版、马来西亚个人、未上架审核及正式结算条件的明确书面答复。若明确被拒，再由用户决定其他候选或改变发行范围。
+
+> Edge Rush is an unpublished Android game for TapTap International only. We do not yet have a public store listing or a Google Play URL.
+
+### 10.2 如果表单要求有效商店链接，可在原线程询问
+
+以下英文草稿**未发送**。此前的一次跟进已完成，不能据此自动继续发信或发送测试包。
+
+> Hello Mintegral Team,
+>
+> Thank you for the registration instructions. I am applying as an individual developer in Malaysia. Edge Rush has an unpublished TapTap International draft, so the public listing is not yet accessible. We plan to distribute only through taptap.io and have no Google Play listing.
+>
+> What should I enter in the App store link field? Could you review my publisher application using our developer website (https://wkeong00.github.io/EdgeRush/) or another form of evidence before launch? Once the game is live on taptap.io alone, would its Malaysian traffic qualify for paid rewarded video ads and direct payouts to an individual in Malaysia?
+>
+> Thank you,
+> Thingamajig

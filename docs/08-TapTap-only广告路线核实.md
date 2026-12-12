@@ -1,6 +1,6 @@
 # Edge Rush · 仅 TapTap 国际版广告路线核实
 
-> 核查日期：2026-11-15（Asia/Singapore）
+> 最初核查于 2026-11-15，最近核对回信与注册入口于 2026-12-13，时区为 Asia/Singapore。
 >
 > 状态（2026-11-22 更新）：用户提供 Unity Grow Support 工单 **00945668** 的答复截图：当前新竞价位不能 standalone，需 LevelPlay 等聚合平台发送 ad markup；Unity Ads／LevelPlay 正式广告及收入需要 Google Play 或 App Store 条目，**TapTap-only 不受支持**。原先优先验证直连的候选结论已失效，不能继续等回信或安装该路线 SDK。Cloud／Game ID／竞价位与 Verified 付款档案保留；用户尚未授权改变仅 TapTap 发行范围。
 
@@ -57,18 +57,18 @@
 | Unity Ads 直连 | 工单00945668明确新竞价位不能standalone，旧说明针对已有placements | 当前配置不走直连；不安装Legacy包 |
 | LevelPlay／ironSource | 工单00945668明确正式广告／收入需Play或App Store条目；TapTap不支持、Temp不够production | 当前TapTap-only路线不成立；未授权新增商店，暂不接入。[账户](https://docs.unity.com/en-us/grow/levelplay/platform/get-started/create-account)、[应用](https://docs.unity.com/en-us/grow/levelplay/platform/get-started/add-app) |
 | AppLovin MAX | 官方说明替代商店并非正式支持范围，可手工添加但风险自行承担 | 不优先用于此次需要明确上架／收款路径的首轮验证。[官方说明](https://support.applovin.com/en/max/max-dashboard/ad-units/create-an-ad-unit) |
-| Mintegral | 官方 API 支持未上商店、`other` 商店和 rewarded video | Unity否定当前提案后，现为已发资格询问的第一候选；仍需确认 `.io` 流量、马来西亚个人与付款，未获正式批准。[API](https://cdn-adn-https.rayjump.com/cdn-adn/open_api/MintegralAPI.html) |
+| Mintegral | 官方 API 支持未上商店、`other` 商店和 rewarded video | Unity否定当前提案后，已获开发者注册指引，申请尚未提交；仍需确认 `.io` 流量、马来西亚个人与付款，未获正式批准。[API](https://cdn-adn-https.rayjump.com/cdn-adn/open_api/MintegralAPI.html) |
 | TopOn | 允许手工添加和测试；API 列 TapTap，但示例为 `.cn`；第三方源各自结算 | 聚合本身不保证广告需求或付款。ADX 需另谈协议，暂不先增加聚合层。[账号／结算](https://help.toponad.net/docs/MfO9IZ)、[API](https://help.toponad.net/docs/App-API-v3) |
 
 Mintegral 和 TopOn ADX 的通用条款都存在低于 US$1,000 默认累积、低额申请由开发者承担银行费用等约定。它们不是简单的“完全不能低额提款”，但小流量项目可能较难达到经济上合适的首次收款；最终要看实际协议与费用。[Mintegral §5.2](https://dev.mintegral.com/document/term-en.pdf)、[TopOn §3.2.5](https://www.toponad.net/en/terms)。
 
 ## 4. 依次执行的核验门槛
 
-2026-12-11进度补记：TapTap游戏`34316465`已创建、部分商店草稿保存成功，仍未发布或上传APK。[创建记录](verification-release/2026-12-11-taptap-draft.md)不改变本节的广告资格结论。用户随后报告Mintegral仍未回复，并明确授权一次跟进；Gmail连接器定向查询仅返回11月22日原询问、无下一页，未发现匹配来信。已在原线程向原收件人发送一次简短跟进并回读SENT，见[跟进记录](verification-release/2026-12-11-mintegral-follow-up.md)。资格仍待答复，不自动重复发信；本次查询不等于穷尽所有可能来信或确认对方送达。
+2026-12-13 进度补记。TapTap 游戏 `34316465` 已[保存草稿](verification-release/2026-12-11-taptap-draft.md)，公开页显示 404。Mintegral 在 12 月 11 日 18:50 SGT 回信，请先申请，审核通过后再由商务联系。[注册字段和商店链接问题](12-Mintegral资格核实与询问草稿.md)已记录。不得以注册入口或测试广告代替生产资格。
 
 - [x] 用户确认 TapTap-only、个人、马来西亚、公开开发者资料及首轮试玩范围。
 - [x] 初查主要候选的商店限制，曾选择Unity Ads直连核实；现已收到否定当前提案的明确答复，此历史勾选不是路线批准。
-- [x] Unity CLI `auth status` 确认已有 Thingamajig 登录会话，邮箱与用户提供的公开邮箱一致；无需先重复注册。Unity Cloud 组织与 Monetization 权限单独核对。
+- [x] Unity CLI `auth status` 历史核验曾有 Thingamajig 登录会话，邮箱与用户提供的公开邮箱一致；2026-12-13 CLI 未登录，隔离 Editor 可在本机运行。Unity Cloud 组织与 Monetization 权限单独核对。
 - [x] Unity CLI `cloud org` 确认已有 Cloud 组织且账号角色为 Owner；没有新建组织，也没有修改权限。此角色不替代广告应用审核或收款验证。
 - [x] 在该组织只读搜索名称含 Edge 的 Cloud 项目，返回空；没有创建新项目。这个结果不等于已查遍旧 Monetization 后台的所有项目。
 - [x] 用户表示 Cloud 里尚无项目后，再列出该组织全部项目为空；通过 Unity 插件创建并关联 **EdgeRush**，远端复查返回该项目，ID `19ff5aec-d901-42b0-aa48-545cc9fcf640`。这不是广告 Game ID／广告位 ID。
@@ -86,7 +86,7 @@ Mintegral 和 TopOn ADX 的通用条款都存在低于 US$1,000 默认累积、�
 - [ ] 路线明确后接入并锁定真实SDK、替换Provider及发布校验，完成可靠奖励、隐私与Android真机检查。
 - [ ] TapTap 公开下载并满足平台要求后，再向正常玩家开放正式广告，核验有效曝光、收入与实际付款。
 
-用户已提供 [10 的具体支持询问](10-Unity广告接入支持询问.md)的回复截图，工单00945668；当前接法与商店范围按这份答复执行，不再把“等待Unity回信”列为当前阻塞。2026-11-22用户单独授权[12的Mintegral资格询问](12-Mintegral资格核实与询问草稿.md)，已从支持邮箱发给官方developer@mintegral.com，Gmail显示Message sent；2026-12-11用户另授权的一次原线程跟进也已发送并回读SENT，无新增收件人或附件。**等待的是Mintegral适用答复，尚无替代正式资格**。不自动重复发信，不把发送或测试成功当批准，不上传代码、日志、身份证明或付款资料。
+Unity 工单 00945668 已有明确答复，旧直连方案停止。Mintegral 原询问和一次原线程跟进均已按当次授权发出并收到申请指引。下一步由用户据实申请个人账号，商店链接若受阻则先确认可接受的材料。尚无替代正式资格，不自动重复发信或上传任何附件。
 
 Cloud 创建请求采用 `coppa:unspecified`；服务端复查实际返回 `coppa:not_compliant`、`kidsStoreCompliance:false`，数据收集／共享推荐值为 unspecified。这里如实保留字段差异，不把 Cloud 字段当作已经完成广告平台的成年／儿童受众、隐私或同意配置；进入 Monetization 后还要核对。
 

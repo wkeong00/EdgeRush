@@ -2,7 +2,7 @@
 
 日期按 Asia/Singapore。本记录证明首次 Android 构建成功及其产物的静态检查结果；尚未证明安装后可玩。此 APK 是含 Mock 广告的私下测试包，使用 Android Debug 证书且允许调试，不作为正式发布候选。
 
-最新内部包为 `Builds/Android/EdgeRush-0.1.0-dev-ready.apk`；本页保留首包原始数据，最新记录见文末。
+11 月最后一版为 `Builds/Android/EdgeRush-0.1.0-dev-ready.apk`。本页保留当时各包的记录。当前包见 [12 月 13 日验证](2026-12-13-release-hardening.md)。
 
 ## 构建记录
 
