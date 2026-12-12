@@ -25,7 +25,7 @@ namespace EdgeRush
     {
         public static GameApp I { get; private set; }
 
-        public SaveSystem Saver;
+        [System.NonSerialized] public SaveSystem Saver;
         public SaveData Save => Saver.Data;
 
         public Camera Cam;
@@ -40,7 +40,7 @@ namespace EdgeRush
 
         public GameState State { get; private set; } = GameState.Boot;
         public RunSession Run { get; private set; }
-        public RunSummary LastSummary;
+        [System.NonSerialized] public RunSummary LastSummary;
         public int SessionRuns;
         public bool DoubleCoinsUsed;
         public string RunId { get; private set; }
@@ -48,7 +48,8 @@ namespace EdgeRush
         TutorialSession _tutorial;
         bool _tutorialReplay, _pausedFromTutorial;
         bool _applicationPaused, _applicationUnfocused;
-        bool _reviveRewarded;
+        bool _reviveAdPending;
+        AdCompletionGuard _reviveAd;
         float _runStartedAt;
 
         float _countdownElapsed;
@@ -202,6 +203,7 @@ namespace EdgeRush
         public void StartTutorial(bool replay = false)
         {
             if (Ads != null && Ads.IsShowing) return;
+            CancelPendingRevive();
             StopTutorial();
             Run?.Stop();
             Run = null;
@@ -270,6 +272,7 @@ namespace EdgeRush
 
         public void EnterMenu()
         {
+            CancelPendingRevive();
             StopTutorial();
             ResetGameplayInput();
             State = GameState.Menu;
@@ -300,6 +303,7 @@ namespace EdgeRush
             }
             if (State == GameState.Countdown || State == GameState.Playing || State == GameState.Paused) return;
 
+            CancelPendingRevive();
             StopTutorial();
             ResetGameplayInput();
 
@@ -319,7 +323,6 @@ namespace EdgeRush
             DoubleCoinsUsed = false;
             _coinsEarnedThisRun = 0;
             _newBestThisRun = false;
-            _reviveRewarded = false;
             SaveNow();
 
             Player.Setup(Skins.ById(Save.selectedSkin), false);
@@ -493,51 +496,71 @@ namespace EdgeRush
         // ------------------------------------------------------------- ad flows
         public void WatchReviveAd()
         {
-            if (State != GameState.ReviveOffer || Ads.IsShowing) return;
+            if (State != GameState.ReviveOffer || Run == null || Ads == null || Ads.IsShowing || _reviveAdPending) return;
             var run = Run;
             string runId = RunId;
-            UI.Revive.Close();
-            Ads.Show(AdPlacement.Revive, earned =>
+            bool closed = false, cancelled = false, rewarded = false;
+            _reviveAdPending = true;
+            System.Func<bool> sameOffer = () => _reviveAdPending && Run == run && RunId == runId && State == GameState.ReviveOffer;
+            System.Action resume = () =>
             {
-                if (Run != run || RunId != runId || State != GameState.ReviveOffer) return;
-                if (_reviveRewarded && Run != null)
+                if (!sameOffer() || !rewarded) return;
+                _reviveAdPending = false;
+                _reviveAd = null;
+                UI.Revive.Close();
+                Run.ApplyRevive();
+                UI.Hud.ShowRunUi(true);
+                UI.Hud.SetCombo(Run.ComboLevel, 0f);
+                Audio.Play(Sfx.Revive, 0.9f);
+                Fx.Burst(Player.transform.position, Palette.Cyan, 22, 3f, 11f, 0.6f, 0.7f, true);
+                BeginCountdown(1.0f, () =>
                 {
-                    Run.ApplyRevive();
-                    UI.Hud.ShowRunUi(true);
-                    UI.Hud.SetCombo(Run.ComboLevel, 0f);
-                    Audio.Play(Sfx.Revive, 0.9f);
-                    Fx.Burst(Player.transform.position, Palette.Cyan, 22, 3f, 11f, 0.6f, 0.7f, true);
-                    BeginCountdown(1.0f, () =>
-                    {
-                        State = GameState.Playing;
-                        _inputEnabled = true;
-                        UI.Countdown.Hide();
-                    });
-                }
-                else
-                {
-                    FinishRun();
-                }
+                    State = GameState.Playing;
+                    _inputEnabled = true;
+                    UI.Countdown.Hide();
+                });
+            };
+            UI.Revive.Close();
+            var request = Ads.Show(AdPlacement.Revive, earned =>
+            {
+                closed = true;
+                if (!sameOffer()) return;
+                if (rewarded) resume();
+                else if (cancelled) FinishRun();
+                else UI.Revive.PresentPendingReward();
             }, showId =>
             {
-                if (Run != run || RunId != runId || _reviveRewarded) return;
+                if (!sameOffer() || rewarded) return;
                 if (!Progression.TryRecordReward(Save, "run:" + runId + ":revive", "ad_revive")) return;
-                _reviveRewarded = true;
+                rewarded = true;
                 SaveNow();
+                if (closed) resume();
+            }, () =>
+            {
+                cancelled = true;
+                if (closed && sameOffer()) FinishRun();
             });
+            // Providers may complete synchronously inside Show.
+            _reviveAd = _reviveAdPending ? request : null;
+        }
+
+        void CancelPendingRevive()
+        {
+            _reviveAdPending = false;
+            _reviveAd?.TryCancel();
+            _reviveAd = null;
         }
 
         public void DeclineRevive()
         {
             if (Ads != null && Ads.IsShowing) return;
             if (State != GameState.ReviveOffer) return;
-            UI.Revive.Close();
             FinishRun();
         }
 
         public void WatchDoubleCoins()
         {
-            if (State != GameState.Results || DoubleCoinsUsed || Ads.IsShowing) return;
+            if (State != GameState.Results || _coinsEarnedThisRun <= 0 || DoubleCoinsUsed || Ads == null || Ads.IsShowing) return;
             if (!Ads.Available(AdPlacement.DoubleCoins))
             {
                 UI.Toast.Show("AD NOT READY - TRY AGAIN", Palette.TextDim);
@@ -545,20 +568,28 @@ namespace EdgeRush
             }
             string runId = RunId;
             int baseSettlement = _coinsEarnedThisRun;
-            bool granted = false;
-            Ads.Show(AdPlacement.DoubleCoins, earned =>
+            bool granted = false, closed = false, presented = false;
+            System.Action present = () =>
             {
-                if (!granted || State != GameState.Results || RunId != runId) return;
+                if (!closed || !granted || presented || State != GameState.Results || RunId != runId) return;
+                presented = true;
                 UI.Results.MarkDoubled(baseSettlement * 2);
                 Audio.Play(Sfx.Buy, 0.9f);
                 Haptics.Medium();
                 UI.Toast.Show("+" + baseSettlement + " BONUS COINS", Palette.Gold);
+            };
+            Ads.Show(AdPlacement.DoubleCoins, earned =>
+            {
+                closed = true;
+                present();
             }, showId =>
             {
                 granted = Progression.GrantCoins(Save, baseSettlement, "ad_double", "run:" + runId + ":double");
                 if (!granted) return;
-                if (RunId == runId) DoubleCoinsUsed = true;
+                if (State == GameState.Results && RunId == runId) DoubleCoinsUsed = true;
                 SaveNow();
+                UI.RefreshVisibleWallets();
+                present();
             });
         }
 
@@ -566,6 +597,8 @@ namespace EdgeRush
         void FinishRun()
         {
             if (State == GameState.Results) return;
+            CancelPendingRevive();
+            UI.Revive.Close();
             State = GameState.Results;
             _inputEnabled = false;
             ResetGameplayInput();
@@ -673,22 +706,28 @@ namespace EdgeRush
 
         public void WatchDailyAd()
         {
-            if (!Ads.Available(AdPlacement.DailyBonus))
+            if (Progression.DailyAdsLeft(Save) <= 0) return;
+            if (Ads == null || !Ads.Available(AdPlacement.DailyBonus))
             {
                 UI.Toast.Show("AD NOT READY - TRY AGAIN", Palette.TextDim);
                 return;
             }
             Ads.Show(AdPlacement.DailyBonus, earned =>
             {
-                UI.Daily.Refresh();
+                if (UI.Daily.Visible) UI.Daily.Refresh();
             }, showId =>
             {
                 int coins = Progression.ClaimDailyAd(Save, "ad:" + showId + ":daily");
                 if (coins > 0)
                 {
                     SaveNow();
-                    Audio.Play(Sfx.Buy, 0.8f);
-                    UI.Toast.Show("+" + coins + " COINS", Palette.Gold);
+                    UI.RefreshVisibleWallets();
+                    if (UI.Daily.Visible)
+                    {
+                        UI.Daily.Refresh();
+                        Audio.Play(Sfx.Buy, 0.8f);
+                        UI.Toast.Show("+" + coins + " COINS", Palette.Gold);
+                    }
                 }
             });
         }
@@ -827,7 +866,8 @@ namespace EdgeRush
 
         void HandleBackButton()
         {
-            if (Ads != null && Ads.IsShowing) return;
+            // The same Back press can dismiss the ad before this Update runs.
+            if (Ads != null && (Ads.IsShowing || Ads.LastCloseFrame == Time.frameCount)) return;
             if (!Input.GetKeyDown(KeyCode.Escape)) return;
 
             switch (State)

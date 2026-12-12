@@ -53,7 +53,8 @@ namespace EdgeRush
 
     public sealed class AdCallbacks
     {
-        public Action Opened, Impression, Reward, Closed;
+        // Skipped is only for providers that know no reward can follow.
+        public Action Opened, Impression, Reward, Closed, Skipped;
         public Action<string> Failed;
         public Action<long, string, string> Paid;
     }
@@ -66,13 +67,15 @@ namespace EdgeRush
         void Clear(AdPlacement placement);
         void Show(AdPlacement placement, AdCallbacks callbacks);
     }
-    /// <summary>Reward and terminal callbacks are independently idempotent. Failure cannot revoke a reward.</summary>
+    /// <summary>Native close does not settle asynchronous reward eligibility. Cancellation cannot revoke an earned reward.</summary>
     public sealed class AdCompletionGuard
     {
         public bool Rewarded { get; private set; }
         public bool Closed { get; private set; }
-        public bool TryReward() { if (Rewarded || Closed) return false; Rewarded = true; return true; }
+        public bool Cancelled { get; private set; }
+        public bool TryReward() { if (Rewarded || Cancelled) return false; Rewarded = true; return true; }
         public bool TryClose() { if (Closed) return false; Closed = true; return true; }
+        public bool TryCancel() { if (Cancelled || Rewarded) return false; Cancelled = true; return true; }
     }
 
     public class AdManager : MonoBehaviour
@@ -92,6 +95,7 @@ namespace EdgeRush
             public readonly AdCompletionGuard guard = new AdCompletionGuard();
             public Action<bool> closed;
             public Action<string> reward;
+            public Action cancelled;
         }
         const int MaxAttempts = 4;
         const float RequestTimeoutSeconds = 20f;
@@ -109,6 +113,7 @@ namespace EdgeRush
         public string ProviderName => _provider != null ? _provider.Name : "none";
         public bool Initialized { get; private set; }
         public bool IsShowing => _show != null;
+        public int LastCloseFrame { get; private set; } = -1;
         public bool RunAdsEligible => _runEligibilityCaptured ? _runAdsEligible :
             GameApp.I == null || GameApp.I.Save.completedRuns >= AdConfiguration.NewPlayerCompletedRuns;
         public float SecondsSinceLastAd => Time.unscaledTime - _lastShownAt;
@@ -169,6 +174,7 @@ namespace EdgeRush
             }
             catch (Exception e)
             {
+                if (!_initializing || generation != _initGeneration) return;
                 _initializing = false;
                 _initRetryAt = Time.unscaledTime + RetryDelay(_initAttempts);
                 Analytics.Event("ad_init_failed", e.GetType().Name);
@@ -202,6 +208,7 @@ namespace EdgeRush
             }
             catch (Exception e)
             {
+                if (!state.pending || generation != state.generation) return;
                 state.pending = false;
                 state.retryAt = Time.unscaledTime + RetryDelay(state.attempts);
                 Analytics.Event("ad_load_failed", placement + " reason=" + e.GetType().Name);
@@ -209,6 +216,7 @@ namespace EdgeRush
         }
         public string UnavailableReason(AdPlacement placement)
         {
+            if (_disposed) return "ADS DISABLED";
             if (!AdConfiguration.PlacementEnabled(placement)) return "ADS DISABLED";
             if (_show != null) return "AD IN PROGRESS";
             if ((placement == AdPlacement.Revive || placement == AdPlacement.DoubleCoins) && !RunAdsEligible)
@@ -216,8 +224,12 @@ namespace EdgeRush
             if (SecondsSinceLastAd < AdConfiguration.MinimumIntervalSeconds)
                 return "NEXT AD IN " + Mathf.CeilToInt(AdConfiguration.MinimumIntervalSeconds - SecondsSinceLastAd) + "s";
             if (_provider == null) return _configurationError ?? "ADS NOT CONFIGURED";
-            if (!Initialized) return _initAttempts >= MaxAttempts ? "AD INITIALIZATION FAILED" : "CONNECTING ADS";
-            if (!_provider.IsReady(placement)) return _loads[placement].attempts >= MaxAttempts ? "AD UNAVAILABLE" : "LOADING AD";
+            if (!Initialized) return !_initializing && _initAttempts >= MaxAttempts ? "AD INITIALIZATION FAILED" : "CONNECTING ADS";
+            if (!_provider.IsReady(placement))
+            {
+                var state = _loads[placement];
+                return !state.pending && state.attempts >= MaxAttempts ? "AD UNAVAILABLE" : "LOADING AD";
+            }
             return null;
         }
         public bool Available(AdPlacement placement) => UnavailableReason(placement) == null;
@@ -229,19 +241,24 @@ namespace EdgeRush
         }
         public bool AnyReady { get { foreach (var p in AllPlacements) if (Available(p)) return true; return false; } }
 
-        /// <summary>onReward persists eligibility immediately; onClosed restores UI/gameplay exactly once.</summary>
-        public void Show(AdPlacement placement, Action<bool> onClosed, Action<string> onReward = null)
+        /// <summary>onClosed runs once at native close; earned is a snapshot. A reward may follow it.
+        /// Cancel the returned guard when abandoning a context-specific reward. onCancelled also reports failures/recovery.</summary>
+        public AdCompletionGuard Show(AdPlacement placement, Action<bool> onClosed, Action<string> onReward = null, Action onCancelled = null)
         {
             Analytics.Event("ad_click", placement.ToString());
             string reason = UnavailableReason(placement);
             if (reason != null)
             {
                 Analytics.Event("ad_unavailable", placement + " reason=" + reason);
+                var unavailable = new AdCompletionGuard();
+                unavailable.TryCancel();
+                unavailable.TryClose();
+                SafeInvoke(onCancelled);
                 SafeInvoke(() => onClosed?.Invoke(false));
-                return;
+                return unavailable;
             }
             var show = new ShowState { id = Guid.NewGuid().ToString("N"), placement = placement,
-                started = Time.unscaledTime, closed = onClosed, reward = onReward };
+                started = Time.unscaledTime, closed = onClosed, reward = onReward, cancelled = onCancelled };
             _show = show;
             Analytics.Event("ad_request", Detail(show));
             if (AudioDirector.I != null) AudioDirector.I.DuckForAd(true);
@@ -264,6 +281,7 @@ namespace EdgeRush
                     }),
                     Reward = () => Dispatch(() => Reward(show)),
                     Closed = () => Dispatch(() => Close(show, null)),
+                    Skipped = () => Dispatch(() => Close(show, null, skipped: true)),
                     Failed = error => Dispatch(() => Close(show, error ?? "show_failed")),
                     Paid = (micros, currency, precision) => Dispatch(() =>
                     {
@@ -272,21 +290,36 @@ namespace EdgeRush
                 });
             }
             catch (Exception e) { Close(show, e.GetType().Name); }
+            return show.guard;
         }
         bool Current(ShowState show) => !_disposed && ReferenceEquals(_show, show) && !show.guard.Closed;
         static string Detail(ShowState show) => "placement=" + show.placement + " showId=" + show.id;
         void Reward(ShowState show)
         {
-            if (!Current(show) || !show.guard.TryReward()) return;
+            if (_disposed || !show.guard.TryReward()) return;
+            // Only the provider's callbacks retain a closed show. Retaining every
+            // unrewarded close in the manager would leak runs and screens.
+            show.cancelled = null;
             Analytics.Event("ad_reward", Detail(show));
             if (GameApp.I != null) GameApp.I.Save.totalAdViews++;
             SafeInvoke(() => show.reward?.Invoke(show.id));
+            show.reward = null;
             if (GameApp.I != null) GameApp.I.SaveNow();
         }
-        void Close(ShowState show, string error)
+        void Close(ShowState show, string error, bool skipped = false)
         {
+            if (_disposed) return;
+            // A failure may arrive after native close. Seal only this captured show's reward;
+            // it must not close or unduck a newer presentation.
+            if ((error != null || skipped) && show.guard.TryCancel())
+            {
+                show.reward = null;
+                SafeInvoke(show.cancelled);
+                show.cancelled = null;
+            }
             if (!Current(show) || !show.guard.TryClose()) return;
             _show = null;
+            LastCloseFrame = Time.frameCount;
             if (_recoveryRoot != null) _recoveryRoot.SetActive(false);
             if (AudioDirector.I != null) AudioDirector.I.DuckForAd(false);
             Analytics.Event(error == null ? "ad_closed" : "ad_failed", Detail(show) + " rewarded=" + show.guard.Rewarded +
@@ -295,6 +328,7 @@ namespace EdgeRush
             state.attempts = 0;
             state.retryAt = Time.unscaledTime + 1f;
             SafeInvoke(() => show.closed?.Invoke(show.guard.Rewarded));
+            show.closed = null;
         }
         static void SafeInvoke(Action callback)
         {
@@ -354,21 +388,43 @@ namespace EdgeRush
             if (!_focused || _paused || _show == null) return;
             Close(_show, "missing_close_user_return");
         }
-        void OnApplicationFocus(bool focused) { _focused = focused; }
-        void OnApplicationPause(bool paused) { _paused = paused; }
+        void OnApplicationFocus(bool focused)
+        {
+            bool regained = !_focused && focused;
+            _focused = focused;
+            if (regained) RetryAfterReturn();
+        }
+        void OnApplicationPause(bool paused)
+        {
+            bool resumed = _paused && !paused;
+            _paused = paused;
+            if (resumed) RetryAfterReturn();
+        }
+        void RetryAfterReturn()
+        {
+            // A user can restore connectivity in Settings. Unlock one bounded batch
+            // only after returning, without bypassing backoff or replacing a request.
+            if (!_focused || _paused || _disposed || _provider == null || _show != null) return;
+            if (!Initialized && !_initializing && _initAttempts >= MaxAttempts) _initAttempts = 0;
+            foreach (var state in _loads.Values)
+                if (!state.pending && state.attempts >= MaxAttempts) state.attempts = 0;
+        }
         void OnDestroy()
         {
             _disposed = true;
             _initGeneration++;
+            // Don't call game/UI callbacks during teardown. Dispatch rejects all
+            // late events, including those from previously closed shows.
+            _show?.guard.TryCancel();
+            if (_show != null && AudioDirector.I != null) AudioDirector.I.DuckForAd(false);
             _show = null;
-            if (AudioDirector.I != null) AudioDirector.I.DuckForAd(false);
             _provider?.Dispose();
             if (I == this) I = null;
         }
     }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-    public enum MockAdOutcome { Success, Skipped, Closed, Failed }
+    public enum MockAdOutcome { Success, Skipped, Closed, Failed, CloseThenReward }
     /// <summary>Set NextOutcome/DelaySeconds for deterministic QA. Never compiled into a release player.</summary>
     public class MockAdProvider : IAdProvider
     {
@@ -438,7 +494,7 @@ namespace EdgeRush
             Ui.MakeLabel(panel, "Editor / Development only", 30, Palette.TextDim, TextAnchor.MiddleCenter, 0, 90, 850, 55);
             _status = Ui.MakeLabel(panel, "WATCHING...", 35, Palette.TextMain, TextAnchor.MiddleCenter, 0, 10, 850, 60);
             _countdown = Ui.MakeLabel(panel, "3", 110, Palette.Cyan, TextAnchor.MiddleCenter, 0, -105, 300, 130);
-            Ui.MakeButton(panel, "SKIP (NO REWARD)", 28, Palette.PanelFillSoft, Palette.TextDim, () => Finish(null), -205, -245, 400, 100);
+            Ui.MakeButton(panel, "SKIP (NO REWARD)", 28, Palette.PanelFillSoft, Palette.TextDim, () => Finish(null, true), -205, -245, 400, 100);
             Ui.MakeButton(panel, "CLOSE", 28, Palette.PanelFillSoft, Palette.TextDim, () => Finish(null), 215, -245, 360, 100);
         }
         IEnumerator Run(AdPlacement placement, MockAdOutcome outcome, float delay)
@@ -459,16 +515,26 @@ namespace EdgeRush
                 yield return new WaitForSecondsRealtime(0.7f);
             }
             _routine = null;
-            Finish(outcome == MockAdOutcome.Failed ? "mock_failure" : null);
+            if (outcome == MockAdOutcome.CloseThenReward)
+            {
+                var callbacks = _callbacks;
+                Finish(null);
+                yield return new WaitForSecondsRealtime(0.7f);
+                callbacks?.Reward?.Invoke();
+                yield break;
+            }
+            Finish(outcome == MockAdOutcome.Failed ? "mock_failure" : null, outcome == MockAdOutcome.Skipped);
         }
-        void Finish(string error)
+        void Finish(string error, bool skipped = false)
         {
             var callbacks = _callbacks;
             if (callbacks == null) return;
             _callbacks = null;
             if (_routine != null) { StopCoroutine(_routine); _routine = null; }
             if (_root != null) _root.SetActive(false);
-            if (error != null) callbacks.Failed?.Invoke(error); else callbacks.Closed?.Invoke();
+            if (error != null) callbacks.Failed?.Invoke(error);
+            else if (skipped && callbacks.Skipped != null) callbacks.Skipped();
+            else callbacks.Closed?.Invoke();
         }
         void Update() { if (_callbacks != null && Input.GetKeyDown(KeyCode.Escape)) Finish(null); }
         void OnDisable() { Finish("mock_disabled"); }

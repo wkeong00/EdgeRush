@@ -167,7 +167,7 @@ namespace EdgeRush
     {
         Text _countdown;
         Text _multiplier;
-        Text _adLabel;
+        Text _adLabel, _declineLabel;
         Button _adButton;
         float _remaining;
         bool _active;
@@ -190,8 +190,9 @@ namespace EdgeRush
                 () => { if (_active) GameApp.I.WatchReviveAd(); }, 0, -100, 640, 130, 1f, Palette.Magenta, Art.IconVideo());
             _adLabel = _adButton.GetComponentInChildren<Text>();
 
-            Ui.MakeButton(panel, "NO THANKS", 30, Palette.PanelFillSoft, Palette.TextDim,
-                () => { if (_active) GameApp.I.DeclineRevive(); }, 0, -260, 420, 84, 0.3f);
+            var decline = Ui.MakeButton(panel, "NO THANKS", 30, Palette.PanelFillSoft, Palette.TextDim,
+                () => { if (_active) GameApp.I.DeclineRevive(); }, 0, -260, 560, 84, 0.3f);
+            _declineLabel = decline.GetComponentInChildren<Text>();
 
             Ui.MakeLabel(panel, "One revive per run. Clears traffic ahead.\nBrief collision protection, then normal speed resumes.",
                 24, Palette.TextDim, TextAnchor.MiddleCenter, 0, -370, 690, 90, false, true);
@@ -202,6 +203,7 @@ namespace EdgeRush
             if (_tickRoutine != null) Hub.StopCoroutine(_tickRoutine);
             _remaining = seconds;
             _active = true;
+            _declineLabel.text = "NO THANKS";
             _countdown.text = Mathf.CeilToInt(_remaining).ToString();
             _multiplier.text = comboLevel > 1
                 ? "Revive keeps your x" + comboLevel + " multiplier."
@@ -216,6 +218,18 @@ namespace EdgeRush
 
             Show();
             _tickRoutine = Hub.StartCoroutine(Tick());
+        }
+
+        public void PresentPendingReward()
+        {
+            if (_tickRoutine != null) { Hub.StopCoroutine(_tickRoutine); _tickRoutine = null; }
+            _active = true;
+            _countdown.text = "...";
+            _multiplier.text = "Leaving ends this run.";
+            _adLabel.text = "WAITING FOR REWARD";
+            _adButton.interactable = false;
+            _declineLabel.text = "CONTINUE TO RESULTS";
+            Show();
         }
 
         IEnumerator Tick()

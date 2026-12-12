@@ -64,6 +64,9 @@ namespace EdgeRush.EditorTools
             if (verbose) Debug.Log("[EdgeRush] Gameplay project settings applied; release identity, version and signing preserved.");
         }
 
+        internal static AndroidSdkVersions MinimumSdk(AndroidSdkVersions current) =>
+            (int)current < (int)AndroidSdkVersions.AndroidApiLevel26 ? AndroidSdkVersions.AndroidApiLevel26 : current;
+
         static void ConfigurePlayerSettings()
         {
             // portrait only
@@ -82,8 +85,8 @@ namespace EdgeRush.EditorTools
             // Android platform
             // Never lower an SDK floor chosen for an installed SDK. The target API is an
             // explicit release decision, including Auto, so this helper never writes it.
-            if ((int)PlayerSettings.Android.minSdkVersion < (int)AndroidSdkVersions.AndroidApiLevel26)
-                PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            var minimum = MinimumSdk(PlayerSettings.Android.minSdkVersion);
+            if (PlayerSettings.Android.minSdkVersion != minimum) PlayerSettings.Android.minSdkVersion = minimum;
             PlayerSettings.Android.forceInternetPermission = true;
             PlayerSettings.Android.forceSDCardPermission = false;
             PlayerSettings.Android.splitApplicationBinary = false;

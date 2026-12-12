@@ -117,12 +117,16 @@ namespace EdgeRush.EditorTools
                 AssertSceneList(new[] { before, EdgeRushSetup.ScenePath, after }, new[] { false, false, true });
                 expected.AssertReleaseFieldsPreserved();
 
-                PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)23;
+                // Current Editors report a Console error just assigning API 23. Test the
+                // migration with legacy input, then apply its valid result to the Editor.
+                var migrated = EdgeRushSetup.MinimumSdk((AndroidSdkVersions)23);
+                Require(migrated == AndroidSdkVersions.AndroidApiLevel26, "Legacy SDK upgraded to the supported floor");
+                PlayerSettings.Android.minSdkVersion = migrated;
                 PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
                 EditorBuildSettings.scenes = new EditorBuildSettingsScene[0];
                 EdgeRushSetup.Apply(false);
                 Require(PlayerSettings.Android.minSdkVersion == AndroidSdkVersions.AndroidApiLevel26,
-                    "Minimum SDK floor applied to an older setting");
+                    "Minimum SDK retained at the supported floor");
                 Require(PlayerSettings.Android.targetSdkVersion == AndroidSdkVersions.AndroidApiLevelAuto,
                     "Auto target SDK retained");
                 AssertSceneList(new[] { EdgeRushSetup.ScenePath }, new[] { true });

@@ -134,15 +134,27 @@ namespace EdgeRush
                 Hub.Toast.Show(app.Ads.UnavailableReason(AdPlacement.SkinUnlock), Palette.TextDim);
                 return;
             }
+            bool rewarded = false, presented = false;
+            System.Action presentReward = () =>
+            {
+                if (!rewarded || presented || Root == null || !Visible) return;
+                presented = true;
+                Hub.Toast.Show(app.Save.Owns("ghost") ? "CHROME GHOST UNLOCKED!" : "PROGRESS SAVED", Palette.Magenta);
+            };
             app.Ads.Show(AdPlacement.SkinUnlock, earned =>
             {
-                if (Root == null) return;
-                Refresh();
-                if (earned) Hub.Toast.Show(app.Save.Owns("ghost") ? "CHROME GHOST UNLOCKED!" : "PROGRESS SAVED", Palette.Magenta);
+                if (Root != null && Visible) Refresh();
+                presentReward();
             }, showId =>
             {
-                Progression.AddAdSkinProgress(app.Save, "ad:" + showId + ":skin");
+                string key = "ad:" + showId + ":skin";
+                if (Progression.HasReceipt(app.Save, key)) return;
+                Progression.AddAdSkinProgress(app.Save, key);
+                if (!Progression.HasReceipt(app.Save, key)) return;
+                rewarded = true;
                 app.SaveNow();
+                Hub.RefreshVisibleWallets();
+                if (!app.Ads.IsShowing) presentReward();
             });
         }
         public void OpenOn(string skinId) { _index = Skins.IndexOf(skinId); }

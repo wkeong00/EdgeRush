@@ -43,9 +43,12 @@ namespace EdgeRush.EditorTools
             Require(completed.TryReward() && !completed.TryReward(), "Duplicate reward rejected");
             Require(completed.TryClose() && !completed.TryClose(), "Duplicate close/failure rejected");
             Require(completed.Rewarded, "Close/failure preserves earned eligibility");
-            var skipped = new AdCompletionGuard();
-            Require(skipped.TryClose() && !skipped.Rewarded && !skipped.TryReward(), "Skip closes without reward; stale reward rejected");
-            Debug.Log("[Checks] Ad configuration and callback guards passed (9 assertions). Live Mock completion/skip/close/failure and SDK flows require Play Mode/device QA.");
+            var delayed = new AdCompletionGuard();
+            Require(delayed.TryClose() && !delayed.Rewarded && delayed.TryReward() && !delayed.TryReward(), "Native close permits exactly one delayed reward");
+            var failed = new AdCompletionGuard();
+            Require(failed.TryCancel() && !failed.TryCancel() && !failed.TryReward(), "Failure/cancellation seals an unearned reward");
+            Require(!completed.TryCancel() && completed.Rewarded && !completed.Cancelled, "Cancellation preserves an earned reward");
+            Debug.Log("[Checks] Ad configuration and callback guards passed (11 assertions). AdCallbackChecks.Run() exercises the real manager and game consumers in isolated Play Mode; SDK flows require device QA.");
         }
 
         static void Require(bool condition, string message)

@@ -15,18 +15,18 @@ namespace EdgeRush
         public RectTransform RootRect;
         public RectTransform Safe;
 
-        public HudScreen Hud;
-        public MainMenuScreen Menu;
-        public PauseScreen Pause;
-        public ReviveScreen Revive;
-        public ResultsScreen Results;
-        public GarageScreen Garage;
-        public DailyScreen Daily;
-        public QuestsScreen Quests;
-        public SettingsScreen Settings;
-        public CountdownView Countdown;
-        public ToastView Toast;
-        public FlashLayer Flash;
+        [NonSerialized] public HudScreen Hud;
+        [NonSerialized] public MainMenuScreen Menu;
+        [NonSerialized] public PauseScreen Pause;
+        [NonSerialized] public ReviveScreen Revive;
+        [NonSerialized] public ResultsScreen Results;
+        [NonSerialized] public GarageScreen Garage;
+        [NonSerialized] public DailyScreen Daily;
+        [NonSerialized] public QuestsScreen Quests;
+        [NonSerialized] public SettingsScreen Settings;
+        [NonSerialized] public CountdownView Countdown;
+        [NonSerialized] public ToastView Toast;
+        [NonSerialized] public FlashLayer Flash;
         RectTransform _tutorial;
         Text _tutorialTitle, _tutorialHint;
 
@@ -120,10 +120,27 @@ namespace EdgeRush
         }
 
         float _adRefreshTime;
+        DateTime _calendarDate;
+
+        public void RefreshVisibleWallets()
+        {
+            if (Menu.Visible) Menu.Refresh();
+            if (Garage.Visible) Garage.Refresh();
+            if (Quests.Visible) Quests.Refresh();
+        }
+
         void Update()
         {
-            if (Time.unscaledTime < _adRefreshTime || GameApp.I == null || GameApp.I.Ads == null) return;
+            if (Time.unscaledTime < _adRefreshTime || GameApp.I == null) return;
             _adRefreshTime = Time.unscaledTime + 0.5f;
+            var today = DateTime.Now.Date;
+            if (_calendarDate != today)
+            {
+                _calendarDate = today;
+                if (Daily != null && Daily.Visible) Daily.Refresh();
+                if (Quests != null && Quests.Visible) Quests.Refresh();
+            }
+            if (GameApp.I.Ads == null) return;
             if (Results != null && Results.Visible) Results.RefreshAdState();
             if (Garage != null && Garage.Visible) Garage.RefreshAdState();
             if (Daily != null && Daily.Visible) Daily.RefreshAdState();

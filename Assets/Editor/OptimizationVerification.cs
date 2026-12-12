@@ -117,7 +117,8 @@ namespace EdgeRush.EditorTools
                 app.Ads.Show(AdPlacement.DailyBonus, earned => closed++, showId => reward++);
                 yield return 1.2f;
                 Require(!app.Ads.IsShowing && closed == 1, "Ad terminal path " + outcome);
-                Require(reward == (outcome == MockAdOutcome.Success ? 1 : 0), "Ad reward path " + outcome);
+                bool earnsReward = outcome == MockAdOutcome.Success || outcome == MockAdOutcome.CloseThenReward;
+                Require(reward == (earnsReward ? 1 : 0), "Ad reward path " + outcome);
             }
             MockAdProvider.DelaySeconds = 3f;
 
